@@ -1,7 +1,7 @@
 
 // ==========================================
 // G1069: DYNAMO STROBOSCOPE
-// PHASE 06 - PLATFORM AND COLLISION
+// PHASE 07 - SPINNING GEAR MECHANICS
 // ==========================================
 
 const canvas = document.getElementById("gameCanvas");
@@ -29,7 +29,8 @@ const COLORS = {
     helmet: "#ffb52e",
     body: "#e67e22",
     skin: "#f2c49b",
-    gear: "#8799a5"
+    gear: "#8799a5",
+    gearDark: "#405665"
 };
 
 // ==========================================
@@ -55,41 +56,49 @@ const player = {
 // ==========================================
 
 const platforms = [
+    { x: 0, y: 435, width: 900, height: 20, type: "ground" },
+    { x: 190, y: 370, width: 140, height: 15, type: "metal" },
+    { x: 390, y: 315, width: 140, height: 15, type: "metal" },
+    { x: 600, y: 370, width: 150, height: 15, type: "metal" },
+    { x: 760, y: 290, width: 120, height: 15, type: "metal" }
+];
+
+// ==========================================
+// SPINNING GEARS
+// ==========================================
+
+const gears = [
+
     {
-        x: 0,
-        y: 435,
-        width: 900,
-        height: 20,
-        type: "ground"
-    },
-    {
-        x: 190,
-        y: 370,
-        width: 140,
-        height: 15,
-        type: "metal"
-    },
-    {
-        x: 390,
-        y: 315,
-        width: 140,
-        height: 15,
-        type: "metal"
-    },
-    {
-        x: 600,
-        y: 370,
-        width: 150,
-        height: 15,
-        type: "metal"
-    },
-    {
-        x: 760,
+        x: 290,
         y: 290,
-        width: 120,
-        height: 15,
-        type: "metal"
+        radius: 38,
+        teeth: 12,
+        speed: 1.8,
+        angle: 0,
+        direction: 1
+    },
+
+    {
+        x: 470,
+        y: 235,
+        radius: 45,
+        teeth: 14,
+        speed: 2.5,
+        angle: 0,
+        direction: -1
+    },
+
+    {
+        x: 680,
+        y: 290,
+        radius: 40,
+        teeth: 12,
+        speed: 1.3,
+        angle: 0,
+        direction: 1
     }
+
 ];
 
 // ==========================================
@@ -121,7 +130,7 @@ document.addEventListener("keyup", function(event) {
 
 function initializeGame() {
 
-    console.log("Phase 06 - Platform Collision Initialized");
+    console.log("Phase 07 - Spinning Gear Mechanics Initialized");
 
     gameRunning = true;
     currentLevel = 1;
@@ -129,11 +138,13 @@ function initializeGame() {
 
     player.x = 100;
     player.y = 385;
-
     player.velocityX = 0;
     player.velocityY = 0;
+    player.onGround = false;
 
-    player.onGround = true;
+    gears.forEach(function(gear) {
+        gear.angle = 0;
+    });
 
     updateLevelDisplay();
 }
@@ -226,7 +237,6 @@ function drawWater() {
             465 + Math.sin(gameTime * 3 + x * 0.03) * 5;
 
         ctx.beginPath();
-
         ctx.moveTo(x, waveY);
 
         ctx.quadraticCurveTo(
@@ -241,22 +251,17 @@ function drawWater() {
 }
 
 // ==========================================
-// DRAW PLATFORMS
+// PLATFORMS
 // ==========================================
 
 function drawPlatforms() {
 
     platforms.forEach(function(platform) {
 
-        if (platform.type === "ground") {
-
-            ctx.fillStyle = "#536878";
-
-        } else {
-
-            ctx.fillStyle = "#718b9a";
-
-        }
+        ctx.fillStyle =
+            platform.type === "ground"
+                ? "#536878"
+                : "#718b9a";
 
         ctx.fillRect(
             platform.x,
@@ -265,7 +270,6 @@ function drawPlatforms() {
             platform.height
         );
 
-        // Platform top highlight
         ctx.fillStyle = "#b4c8d3";
 
         ctx.fillRect(
@@ -275,7 +279,6 @@ function drawPlatforms() {
             4
         );
 
-        // Platform border
         ctx.strokeStyle = "#263e4c";
         ctx.lineWidth = 2;
 
@@ -286,17 +289,28 @@ function drawPlatforms() {
             platform.height
         );
 
-        // Metal bolts
         if (platform.type !== "ground") {
 
             ctx.fillStyle = "#d6e1e7";
 
             ctx.beginPath();
-            ctx.arc(platform.x + 12, platform.y + 9, 3, 0, Math.PI * 2);
+            ctx.arc(
+                platform.x + 12,
+                platform.y + 9,
+                3,
+                0,
+                Math.PI * 2
+            );
             ctx.fill();
 
             ctx.beginPath();
-            ctx.arc(platform.x + platform.width - 12, platform.y + 9, 3, 0, Math.PI * 2);
+            ctx.arc(
+                platform.x + platform.width - 12,
+                platform.y + 9,
+                3,
+                0,
+                Math.PI * 2
+            );
             ctx.fill();
         }
 
@@ -304,37 +318,153 @@ function drawPlatforms() {
 }
 
 // ==========================================
-// GEAR
+// DRAW ONE SPINNING GEAR
 // ==========================================
 
-function drawGear() {
+function drawGear(gear) {
 
     ctx.save();
 
-    ctx.translate(450, 320);
+    ctx.translate(gear.x, gear.y);
 
+    // Rotate the gear
+    ctx.rotate(gear.angle);
+
+    const outerRadius = gear.radius;
+    const innerRadius = gear.radius * 0.76;
+
+    // Gear outer body
     ctx.fillStyle = COLORS.gear;
-    ctx.strokeStyle = "#c3d0d8";
-    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#c6d5df";
+    ctx.lineWidth = 3;
 
     ctx.beginPath();
-    ctx.arc(0, 0, 65, 0, Math.PI * 2);
+
+    // Create gear teeth
+    for (let i = 0; i < gear.teeth * 4; i++) {
+
+        const angle =
+            (i / (gear.teeth * 4)) * Math.PI * 2;
+
+        const radius =
+            i % 4 === 0 || i % 4 === 1
+                ? outerRadius
+                : innerRadius;
+
+        const x = Math.cos(angle) * radius;
+        const y = Math.sin(angle) * radius;
+
+        if (i === 0) {
+            ctx.moveTo(x, y);
+        } else {
+            ctx.lineTo(x, y);
+        }
+
+    }
+
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
+    // Inner ring
+    ctx.fillStyle = COLORS.gearDark;
+
+    ctx.beginPath();
+    ctx.arc(0, 0, gear.radius * 0.48, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#b8cbd5";
+    ctx.lineWidth = 3;
+
+    ctx.beginPath();
+    ctx.arc(0, 0, gear.radius * 0.48, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Center hub
     ctx.fillStyle = "#172b3a";
 
     ctx.beginPath();
-    ctx.arc(0, 0, 20, 0, Math.PI * 2);
+    ctx.arc(0, 0, gear.radius * 0.20, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.strokeStyle = COLORS.light;
+    ctx.lineWidth = 3;
 
     ctx.beginPath();
-    ctx.arc(0, 0, 28, 0, Math.PI * 2);
+    ctx.arc(0, 0, gear.radius * 0.20, 0, Math.PI * 2);
     ctx.stroke();
 
+    // Center bolts
+    ctx.fillStyle = "#e5edf2";
+
+    for (let i = 0; i < 4; i++) {
+
+        const angle = i * Math.PI / 2;
+
+        const boltX = Math.cos(angle) * gear.radius * 0.34;
+        const boltY = Math.sin(angle) * gear.radius * 0.34;
+
+        ctx.beginPath();
+
+        ctx.arc(
+            boltX,
+            boltY,
+            3,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+    }
+
     ctx.restore();
+
+    // Gear label
+    ctx.fillStyle = "#d8faff";
+    ctx.font = "12px Arial";
+    ctx.textAlign = "center";
+
+    ctx.fillText(
+        "TURBINE",
+        gear.x,
+        gear.y + gear.radius + 18
+    );
+}
+
+// ==========================================
+// DRAW ALL GEARS
+// ==========================================
+
+function drawGears() {
+
+    gears.forEach(function(gear) {
+        drawGear(gear);
+    });
+
+}
+
+// ==========================================
+// UPDATE GEAR ROTATION
+// ==========================================
+
+function updateGears(deltaTime) {
+
+    gears.forEach(function(gear) {
+
+        gear.angle +=
+            gear.speed * gear.direction * deltaTime;
+
+        // Keep angle within a manageable range
+        if (gear.angle > Math.PI * 2) {
+            gear.angle -= Math.PI * 2;
+        }
+
+        if (gear.angle < -Math.PI * 2) {
+            gear.angle += Math.PI * 2;
+        }
+
+    });
+
 }
 
 // ==========================================
@@ -357,7 +487,6 @@ function drawPlayerHead() {
 
     ctx.fill();
 
-    // Helmet
     ctx.fillStyle = COLORS.helmet;
 
     ctx.beginPath();
@@ -379,7 +508,6 @@ function drawPlayerHead() {
         4
     );
 
-    // Eyes
     ctx.fillStyle = "#172b3a";
 
     ctx.fillRect(player.x + 10, player.y + 12, 3, 3);
@@ -401,7 +529,6 @@ function drawPlayerBody() {
         19
     );
 
-    // Safety vest
     ctx.fillStyle = "#f1c40f";
 
     ctx.fillRect(
@@ -411,7 +538,6 @@ function drawPlayerBody() {
         17
     );
 
-    // Belt
     ctx.fillStyle = "#253746";
 
     ctx.fillRect(
@@ -433,17 +559,13 @@ function drawPlayerArms() {
     ctx.lineCap = "round";
 
     ctx.beginPath();
-
     ctx.moveTo(player.x + 6, player.y + 27);
     ctx.lineTo(player.x, player.y + 39);
-
     ctx.stroke();
 
     ctx.beginPath();
-
     ctx.moveTo(player.x + 24, player.y + 27);
     ctx.lineTo(player.x + 30, player.y + 39);
-
     ctx.stroke();
 }
 
@@ -458,17 +580,13 @@ function drawPlayerLegs() {
     ctx.lineCap = "round";
 
     ctx.beginPath();
-
     ctx.moveTo(player.x + 10, player.y + 44);
     ctx.lineTo(player.x + 8, player.y + 50);
-
     ctx.stroke();
 
     ctx.beginPath();
-
     ctx.moveTo(player.x + 20, player.y + 44);
     ctx.lineTo(player.x + 23, player.y + 50);
-
     ctx.stroke();
 }
 
@@ -482,10 +600,11 @@ function drawPlayer() {
     drawPlayerBody();
     drawPlayerArms();
     drawPlayerHead();
+
 }
 
 // ==========================================
-// COLLISION DETECTION
+// PLATFORM COLLISION
 // ==========================================
 
 function checkPlatformCollision() {
@@ -500,12 +619,10 @@ function checkPlatformCollision() {
 
         const platformRight = platform.x + platform.width;
 
-        // Check horizontal overlap
         const horizontalCollision =
             playerRight > platform.x &&
             player.x < platformRight;
 
-        // Check whether player is crossing the platform top
         const verticalCollision =
             playerBottom >= platform.y &&
             player.previousY + player.height <= platform.y;
@@ -536,22 +653,16 @@ function updatePlayer(deltaTime) {
 
     player.previousY = player.y;
 
-    // Horizontal movement
     player.velocityX = 0;
 
     if (keys["a"] || keys["arrowleft"]) {
-
         player.velocityX = -player.speed;
-
     }
 
     if (keys["d"] || keys["arrowright"]) {
-
         player.velocityX = player.speed;
-
     }
 
-    // Jump
     if (
         (keys["w"] || keys["arrowup"] || keys[" "]) &&
         player.onGround
@@ -563,29 +674,20 @@ function updatePlayer(deltaTime) {
 
     }
 
-    // Move horizontally
     player.x += player.velocityX * deltaTime;
 
-    // Apply gravity
     player.velocityY += player.gravity * deltaTime;
 
-    // Move vertically
     player.y += player.velocityY * deltaTime;
 
-    // Platform collision
     checkPlatformCollision();
 
-    // Screen boundaries
     if (player.x < 0) {
-
         player.x = 0;
-
     }
 
     if (player.x + player.width > GAME_WIDTH) {
-
         player.x = GAME_WIDTH - player.width;
-
     }
 
 }
@@ -619,7 +721,8 @@ function updateLevelDisplay() {
         "Level " + currentLevel;
 
     document.getElementById("status").innerText =
-        "Platform Collision Active";
+        "Spinning Gears Active";
+
 }
 
 // ==========================================
@@ -633,6 +736,9 @@ function updateGame(deltaTime) {
     gameTime += deltaTime;
 
     updatePlayer(deltaTime);
+
+    updateGears(deltaTime);
+
 }
 
 // ==========================================
@@ -649,11 +755,12 @@ function drawGame() {
 
     drawPlatforms();
 
-    drawGear();
+    drawGears();
 
     drawPlayer();
 
     drawTitle();
+
 }
 
 // ==========================================
@@ -675,6 +782,7 @@ function gameLoop(timestamp) {
     drawGame();
 
     requestAnimationFrame(gameLoop);
+
 }
 
 // ==========================================
