@@ -6,47 +6,134 @@
 }
 
 body {
-    background: #101820;
+    background: #071521;
     color: white;
     font-family: Arial, sans-serif;
     text-align: center;
+    padding: 20px;
 }
 
 .game-container {
-    width: 95%;
     max-width: 1000px;
-    margin: 30px auto;
+    margin: auto;
 }
 
 h1 {
     color: #00e5ff;
     margin-bottom: 10px;
+    font-size: 32px;
 }
 
-p {
-    margin: 10px;
+.game-container > p {
+    color: #a9c4d2;
+    margin-bottom: 20px;
 }
 
 .level-info {
     display: flex;
     justify-content: space-between;
-    background: #203746;
-    padding: 12px;
-    margin: 15px 0;
+    background: #142b3a;
+    padding: 12px 20px;
+    margin-bottom: 12px;
     border-radius: 8px;
+    border: 1px solid #28546b;
+    font-weight: bold;
+}
+
+#level {
+    color: #00e5ff;
+}
+
+#status {
+    color: #00ffae;
 }
 
 canvas {
-    width: 100%;
-    background: #172b3a;
-    border: 3px solid #00e5ff;
-    border-radius: 8px;
     display: block;
+    width: 100%;
+    max-width: 900px;
+    height: auto;
+    margin: auto;
+    background: #081722;
+    border: 3px solid #00bcd4;
+    border-radius: 8px;
 }
 
 .controls {
-    margin-top: 15px;
-    background: #203746;
-    padding: 10px;
+    margin: 18px auto;
+    padding: 15px;
+    background: #102636;
     border-radius: 8px;
+    color: #d4e8f1;
+    line-height: 1.8;
+}
+
+.level-selection {
+    margin: 25px auto;
+    padding: 20px;
+    max-width: 650px;
+    background: #142b3a;
+    border: 1px solid #00bcd4;
+    border-radius: 12px;
+}
+
+.level-selection h2 {
+    color: #00e5ff;
+    margin-bottom: 18px;
+}
+
+.level-buttons {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.level-buttons button {
+    padding: 13px 20px;
+    border: none;
+    border-radius: 7px;
+    background: #008fa3;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.level-buttons button:hover:not(:disabled) {
+    background: #00c5d9;
+    transform: scale(1.04);
+}
+
+.level-buttons button:disabled {
+    background: #45545d;
+    color: #aab4bb;
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+#unlockMessage {
+    color: #f1c40f;
+    margin-top: 18px;
+    font-size: 14px;
+}
+
+@media (max-width: 600px) {
+
+    body {
+        padding: 8px;
+    }
+
+    h1 {
+        font-size: 24px;
+    }
+
+    .level-buttons {
+        flex-direction: column;
+    }
+
+    .level-buttons button {
+        width: 100%;
+    }
+
 }

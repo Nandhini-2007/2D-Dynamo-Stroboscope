@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>G1069 - Dynamo Stroboscope</title>
+    <title>Dynamo Stroboscope</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -25,12 +25,36 @@
 
         <div class="controls">
             <p>Move: A / D or Arrow Keys</p>
-            <p>Jump: W / Space</p>
+            <p>Jump: W / Space / Arrow Up</p>
             <p>Flash: F</p>
+            <p>Restart: R</p>
         </div>
+
+        <section class="level-selection">
+
+            <h2>SELECT LEVEL</h2>
+
+            <div class="level-buttons">
+
+                <button id="level1Button">
+                    Level 1 - Turbine Crossing
+                </button>
+
+                <button id="level2Button" disabled>
+                    🔒 Level 2 - Locked
+                </button>
+
+            </div>
+
+            <p id="unlockMessage">
+                Complete Level 1 to unlock Level 2.
+            </p>
+
+        </section>
 
     </div>
 
     <script src="game.js"></script>
+
 </body>
 </html>
