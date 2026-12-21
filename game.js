@@ -1,7 +1,7 @@
 
 // ==========================================
 // G1069: DYNAMO STROBOSCOPE
-// PHASE 03 - BACKGROUND ENVIRONMENT
+// PHASE 04 - PLAYER CHARACTER CREATION
 // ==========================================
 
 const canvas = document.getElementById("gameCanvas");
@@ -28,7 +28,23 @@ const COLORS = {
     water: "#087b91",
     light: "#00e5ff",
     player: "#ffcc66",
+    helmet: "#ffb52e",
+    body: "#e67e22",
+    skin: "#f2c49b",
     gear: "#8799a5"
+};
+
+// ==========================================
+// PLAYER OBJECT
+// ==========================================
+
+const player = {
+    x: 100,
+    y: 385,
+    width: 30,
+    height: 50,
+    speed: 3,
+    color: COLORS.player
 };
 
 // ==========================================
@@ -37,7 +53,7 @@ const COLORS = {
 
 function initializeGame() {
 
-    console.log("Dynamo Stroboscope Initialized - Phase 3");
+    console.log("Phase 04 - Player Character Created");
 
     gameRunning = true;
     currentLevel = 1;
@@ -52,7 +68,6 @@ function initializeGame() {
 
 function drawBackground() {
 
-    // Main background gradient
     const gradient = ctx.createLinearGradient(
         0, 0, 0, GAME_HEIGHT
     );
@@ -61,110 +76,61 @@ function drawBackground() {
     gradient.addColorStop(1, "#081722");
 
     ctx.fillStyle = gradient;
-
     ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
-    // Industrial wall panels
     for (let x = 0; x < GAME_WIDTH; x += 120) {
 
         ctx.fillStyle = COLORS.wall;
-
         ctx.fillRect(x, 70, 100, 340);
 
         ctx.strokeStyle = COLORS.wallLight;
         ctx.lineWidth = 3;
-
         ctx.strokeRect(x, 70, 100, 340);
-
-        // Wall bolts
-        drawBolt(x + 10, 85);
-        drawBolt(x + 90, 85);
-        drawBolt(x + 10, 395);
-        drawBolt(x + 90, 395);
     }
 
-    // Ceiling
     ctx.fillStyle = "#243f50";
-
     ctx.fillRect(0, 0, GAME_WIDTH, 45);
 
-    // Ceiling lights
     drawLights();
 }
 
 // ==========================================
-// DRAW METAL BOLTS
-// ==========================================
-
-function drawBolt(x, y) {
-
-    ctx.fillStyle = "#a5b7c1";
-
-    ctx.beginPath();
-
-    ctx.arc(x, y, 4, 0, Math.PI * 2);
-
-    ctx.fill();
-}
-
-// ==========================================
-// DRAW LIGHTS
+// DRAW WALL LIGHTS
 // ==========================================
 
 function drawLights() {
 
     for (let x = 100; x < GAME_WIDTH; x += 200) {
 
-        // Light glow
         ctx.fillStyle = "rgba(0,229,255,0.12)";
 
         ctx.beginPath();
-
         ctx.arc(x, 45, 35, 0, Math.PI * 2);
-
         ctx.fill();
 
-        // Light body
         ctx.fillStyle = COLORS.light;
-
         ctx.fillRect(x - 15, 35, 30, 8);
     }
 }
 
 // ==========================================
-// DRAW WATER PIPES
+// DRAW PIPES
 // ==========================================
 
 function drawPipes() {
 
-    // Upper pipe
     ctx.fillStyle = "#526b78";
-
     ctx.fillRect(40, 115, 820, 22);
 
-    // Pipe outline
     ctx.strokeStyle = "#9aabb5";
-
     ctx.lineWidth = 3;
-
     ctx.strokeRect(40, 115, 820, 22);
 
-    // Vertical pipe
     ctx.fillStyle = "#405c6b";
-
     ctx.fillRect(770, 115, 35, 280);
 
     ctx.strokeStyle = "#8da5b1";
-
     ctx.strokeRect(770, 115, 35, 280);
-
-    // Pipe joints
-    ctx.fillStyle = "#9aabb5";
-
-    ctx.fillRect(180, 110, 15, 32);
-    ctx.fillRect(500, 110, 15, 32);
-    ctx.fillRect(765, 180, 45, 12);
-    ctx.fillRect(765, 300, 45, 12);
 }
 
 // ==========================================
@@ -174,12 +140,9 @@ function drawPipes() {
 function drawWater() {
 
     ctx.fillStyle = "#07536a";
-
     ctx.fillRect(0, 455, GAME_WIDTH, 45);
 
-    // Animated water waves
     ctx.strokeStyle = "#19c7df";
-
     ctx.lineWidth = 2;
 
     for (let x = 0; x < GAME_WIDTH; x += 45) {
@@ -188,7 +151,6 @@ function drawWater() {
             465 + Math.sin(gameTime * 3 + x * 0.03) * 5;
 
         ctx.beginPath();
-
         ctx.moveTo(x, waveY);
 
         ctx.quadraticCurveTo(
@@ -203,32 +165,16 @@ function drawWater() {
 }
 
 // ==========================================
-// DRAW FLOOR
+// DRAW GROUND
 // ==========================================
 
 function drawGround() {
 
     ctx.fillStyle = COLORS.metal;
-
     ctx.fillRect(0, 435, GAME_WIDTH, 20);
 
     ctx.fillStyle = "#93a7b3";
-
     ctx.fillRect(0, 435, GAME_WIDTH, 4);
-
-    // Floor metal lines
-    ctx.strokeStyle = "#344e5d";
-
-    for (let x = 0; x < GAME_WIDTH; x += 60) {
-
-        ctx.beginPath();
-
-        ctx.moveTo(x, 440);
-
-        ctx.lineTo(x + 30, 455);
-
-        ctx.stroke();
-    }
 }
 
 // ==========================================
@@ -242,61 +188,227 @@ function drawGear() {
     ctx.translate(450, 320);
 
     ctx.fillStyle = COLORS.gear;
-
     ctx.strokeStyle = "#c3d0d8";
-
     ctx.lineWidth = 4;
 
-    // Main gear
     ctx.beginPath();
-
     ctx.arc(0, 0, 65, 0, Math.PI * 2);
-
     ctx.fill();
-
     ctx.stroke();
 
-    // Gear center
     ctx.fillStyle = "#172b3a";
 
     ctx.beginPath();
-
     ctx.arc(0, 0, 20, 0, Math.PI * 2);
-
     ctx.fill();
 
-    // Gear center ring
-    ctx.strokeStyle = "#00e5ff";
+    ctx.strokeStyle = COLORS.light;
 
     ctx.beginPath();
-
     ctx.arc(0, 0, 28, 0, Math.PI * 2);
-
     ctx.stroke();
 
     ctx.restore();
 }
 
 // ==========================================
-// DRAW PLAYER
+// PLAYER HEAD
+// ==========================================
+
+function drawPlayerHead() {
+
+    // Face
+    ctx.fillStyle = COLORS.skin;
+
+    ctx.beginPath();
+
+    ctx.arc(
+        player.x + 15,
+        player.y + 13,
+        11,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    // Safety helmet
+    ctx.fillStyle = COLORS.helmet;
+
+    ctx.beginPath();
+
+    ctx.arc(
+        player.x + 15,
+        player.y + 7,
+        13,
+        Math.PI,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    // Helmet lower edge
+    ctx.fillRect(
+        player.x + 2,
+        player.y + 6,
+        26,
+        4
+    );
+
+    // Eyes
+    ctx.fillStyle = "#172b3a";
+
+    ctx.fillRect(
+        player.x + 10,
+        player.y + 12,
+        3,
+        3
+    );
+
+    ctx.fillRect(
+        player.x + 18,
+        player.y + 12,
+        3,
+        3
+    );
+}
+
+// ==========================================
+// PLAYER BODY
+// ==========================================
+
+function drawPlayerBody() {
+
+    // Engineer uniform
+    ctx.fillStyle = COLORS.body;
+
+    ctx.fillRect(
+        player.x + 5,
+        player.y + 24,
+        20,
+        19
+    );
+
+    // Safety vest
+    ctx.fillStyle = "#f1c40f";
+
+    ctx.fillRect(
+        player.x + 12,
+        player.y + 25,
+        5,
+        17
+    );
+
+    // Belt
+    ctx.fillStyle = "#253746";
+
+    ctx.fillRect(
+        player.x + 5,
+        player.y + 41,
+        20,
+        3
+    );
+}
+
+// ==========================================
+// PLAYER ARMS
+// ==========================================
+
+function drawPlayerArms() {
+
+    ctx.strokeStyle = COLORS.skin;
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+
+    // Left arm
+    ctx.beginPath();
+
+    ctx.moveTo(
+        player.x + 6,
+        player.y + 27
+    );
+
+    ctx.lineTo(
+        player.x,
+        player.y + 39
+    );
+
+    ctx.stroke();
+
+    // Right arm
+    ctx.beginPath();
+
+    ctx.moveTo(
+        player.x + 24,
+        player.y + 27
+    );
+
+    ctx.lineTo(
+        player.x + 30,
+        player.y + 39
+    );
+
+    ctx.stroke();
+}
+
+// ==========================================
+// PLAYER LEGS
+// ==========================================
+
+function drawPlayerLegs() {
+
+    ctx.strokeStyle = "#273b50";
+    ctx.lineWidth = 6;
+    ctx.lineCap = "round";
+
+    // Left leg
+    ctx.beginPath();
+
+    ctx.moveTo(
+        player.x + 10,
+        player.y + 44
+    );
+
+    ctx.lineTo(
+        player.x + 8,
+        player.y + 50
+    );
+
+    ctx.stroke();
+
+    // Right leg
+    ctx.beginPath();
+
+    ctx.moveTo(
+        player.x + 20,
+        player.y + 44
+    );
+
+    ctx.lineTo(
+        player.x + 23,
+        player.y + 50
+    );
+
+    ctx.stroke();
+}
+
+// ==========================================
+// COMPLETE PLAYER DRAWING
 // ==========================================
 
 function drawPlayer() {
 
-    ctx.fillStyle = COLORS.player;
+    drawPlayerLegs();
 
-    ctx.fillRect(100, 385, 30, 50);
+    drawPlayerBody();
 
-    // Player eyes
-    ctx.fillStyle = "#172b3a";
+    drawPlayerArms();
 
-    ctx.fillRect(107, 395, 5, 5);
-
-    ctx.fillRect(119, 395, 5, 5);
+    drawPlayerHead();
 }
 
 // ==========================================
-// DRAW GAME TITLE
+// DRAW TITLE
 // ==========================================
 
 function drawTitle() {
@@ -324,7 +436,7 @@ function updateLevelDisplay() {
         "Level " + currentLevel;
 
     document.getElementById("status").innerText =
-        "Environment Ready";
+        "Player Ready";
 }
 
 // ==========================================
@@ -339,7 +451,7 @@ function updateGame(deltaTime) {
 }
 
 // ==========================================
-// DRAW COMPLETE SCENE
+// DRAW COMPLETE GAME
 // ==========================================
 
 function drawGame() {
@@ -360,7 +472,7 @@ function drawGame() {
 }
 
 // ==========================================
-// GAME LOOP
+// MAIN GAME LOOP
 // ==========================================
 
 function gameLoop(timestamp) {
