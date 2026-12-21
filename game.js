@@ -1,7 +1,7 @@
 
 // ==========================================
 // G1069: DYNAMO STROBOSCOPE
-// PHASE 05 - PLAYER MOVEMENT
+// PHASE 06 - PLATFORM AND COLLISION
 // ==========================================
 
 const canvas = document.getElementById("gameCanvas");
@@ -13,26 +13,19 @@ const GAME_HEIGHT = 500;
 canvas.width = GAME_WIDTH;
 canvas.height = GAME_HEIGHT;
 
-// ==========================================
-// GAME VARIABLES
-// ==========================================
-
 let gameRunning = true;
 let currentLevel = 1;
 let gameTime = 0;
 let lastTime = 0;
 
-// Keyboard controls
 const keys = {};
 
-// Colors
 const COLORS = {
     background: "#102536",
     wall: "#1d3d50",
     wallLight: "#31566a",
     metal: "#536878",
     light: "#00e5ff",
-    player: "#ffcc66",
     helmet: "#ffb52e",
     body: "#e67e22",
     skin: "#f2c49b",
@@ -40,31 +33,67 @@ const COLORS = {
 };
 
 // ==========================================
-// PLAYER OBJECT
+// PLAYER
 // ==========================================
 
 const player = {
-
     x: 100,
     y: 385,
-
     width: 30,
     height: 50,
-
     speed: 220,
-
     velocityX: 0,
     velocityY: 0,
-
     jumpPower: 420,
-
     gravity: 1100,
-
-    onGround: false
+    onGround: false,
+    previousY: 385
 };
 
 // ==========================================
-// INPUT HANDLING
+// PLATFORMS
+// ==========================================
+
+const platforms = [
+    {
+        x: 0,
+        y: 435,
+        width: 900,
+        height: 20,
+        type: "ground"
+    },
+    {
+        x: 190,
+        y: 370,
+        width: 140,
+        height: 15,
+        type: "metal"
+    },
+    {
+        x: 390,
+        y: 315,
+        width: 140,
+        height: 15,
+        type: "metal"
+    },
+    {
+        x: 600,
+        y: 370,
+        width: 150,
+        height: 15,
+        type: "metal"
+    },
+    {
+        x: 760,
+        y: 290,
+        width: 120,
+        height: 15,
+        type: "metal"
+    }
+];
+
+// ==========================================
+// KEYBOARD INPUT
 // ==========================================
 
 document.addEventListener("keydown", function(event) {
@@ -92,7 +121,7 @@ document.addEventListener("keyup", function(event) {
 
 function initializeGame() {
 
-    console.log("Phase 05 - Player Movement Initialized");
+    console.log("Phase 06 - Platform Collision Initialized");
 
     gameRunning = true;
     currentLevel = 1;
@@ -103,6 +132,8 @@ function initializeGame() {
 
     player.velocityX = 0;
     player.velocityY = 0;
+
+    player.onGround = true;
 
     updateLevelDisplay();
 }
@@ -121,22 +152,18 @@ function drawBackground() {
     gradient.addColorStop(1, "#081722");
 
     ctx.fillStyle = gradient;
-
     ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
     for (let x = 0; x < GAME_WIDTH; x += 120) {
 
         ctx.fillStyle = COLORS.wall;
-
         ctx.fillRect(x, 70, 100, 340);
 
         ctx.strokeStyle = COLORS.wallLight;
-
         ctx.strokeRect(x, 70, 100, 340);
     }
 
     ctx.fillStyle = "#243f50";
-
     ctx.fillRect(0, 0, GAME_WIDTH, 45);
 
     drawLights();
@@ -153,13 +180,10 @@ function drawLights() {
         ctx.fillStyle = "rgba(0,229,255,0.12)";
 
         ctx.beginPath();
-
         ctx.arc(x, 45, 35, 0, Math.PI * 2);
-
         ctx.fill();
 
         ctx.fillStyle = COLORS.light;
-
         ctx.fillRect(x - 15, 35, 30, 8);
     }
 }
@@ -171,22 +195,17 @@ function drawLights() {
 function drawPipes() {
 
     ctx.fillStyle = "#526b78";
-
     ctx.fillRect(40, 115, 820, 22);
 
     ctx.strokeStyle = "#9aabb5";
-
     ctx.lineWidth = 3;
-
     ctx.strokeRect(40, 115, 820, 22);
 
     ctx.fillStyle = "#405c6b";
-
-    ctx.fillRect(770, 115, 35, 280);
+    ctx.fillRect(770, 115, 35, 160);
 
     ctx.strokeStyle = "#8da5b1";
-
-    ctx.strokeRect(770, 115, 35, 280);
+    ctx.strokeRect(770, 115, 35, 160);
 }
 
 // ==========================================
@@ -196,11 +215,9 @@ function drawPipes() {
 function drawWater() {
 
     ctx.fillStyle = "#07536a";
-
     ctx.fillRect(0, 455, GAME_WIDTH, 45);
 
     ctx.strokeStyle = "#19c7df";
-
     ctx.lineWidth = 2;
 
     for (let x = 0; x < GAME_WIDTH; x += 45) {
@@ -224,18 +241,66 @@ function drawWater() {
 }
 
 // ==========================================
-// GROUND
+// DRAW PLATFORMS
 // ==========================================
 
-function drawGround() {
+function drawPlatforms() {
 
-    ctx.fillStyle = COLORS.metal;
+    platforms.forEach(function(platform) {
 
-    ctx.fillRect(0, 435, GAME_WIDTH, 20);
+        if (platform.type === "ground") {
 
-    ctx.fillStyle = "#93a7b3";
+            ctx.fillStyle = "#536878";
 
-    ctx.fillRect(0, 435, GAME_WIDTH, 4);
+        } else {
+
+            ctx.fillStyle = "#718b9a";
+
+        }
+
+        ctx.fillRect(
+            platform.x,
+            platform.y,
+            platform.width,
+            platform.height
+        );
+
+        // Platform top highlight
+        ctx.fillStyle = "#b4c8d3";
+
+        ctx.fillRect(
+            platform.x,
+            platform.y,
+            platform.width,
+            4
+        );
+
+        // Platform border
+        ctx.strokeStyle = "#263e4c";
+        ctx.lineWidth = 2;
+
+        ctx.strokeRect(
+            platform.x,
+            platform.y,
+            platform.width,
+            platform.height
+        );
+
+        // Metal bolts
+        if (platform.type !== "ground") {
+
+            ctx.fillStyle = "#d6e1e7";
+
+            ctx.beginPath();
+            ctx.arc(platform.x + 12, platform.y + 9, 3, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(platform.x + platform.width - 12, platform.y + 9, 3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+    });
 }
 
 // ==========================================
@@ -249,33 +314,24 @@ function drawGear() {
     ctx.translate(450, 320);
 
     ctx.fillStyle = COLORS.gear;
-
     ctx.strokeStyle = "#c3d0d8";
-
     ctx.lineWidth = 4;
 
     ctx.beginPath();
-
     ctx.arc(0, 0, 65, 0, Math.PI * 2);
-
     ctx.fill();
-
     ctx.stroke();
 
     ctx.fillStyle = "#172b3a";
 
     ctx.beginPath();
-
     ctx.arc(0, 0, 20, 0, Math.PI * 2);
-
     ctx.fill();
 
     ctx.strokeStyle = COLORS.light;
 
     ctx.beginPath();
-
     ctx.arc(0, 0, 28, 0, Math.PI * 2);
-
     ctx.stroke();
 
     ctx.restore();
@@ -327,7 +383,6 @@ function drawPlayerHead() {
     ctx.fillStyle = "#172b3a";
 
     ctx.fillRect(player.x + 10, player.y + 12, 3, 3);
-
     ctx.fillRect(player.x + 18, player.y + 12, 3, 3);
 }
 
@@ -374,15 +429,12 @@ function drawPlayerBody() {
 function drawPlayerArms() {
 
     ctx.strokeStyle = COLORS.skin;
-
     ctx.lineWidth = 5;
-
     ctx.lineCap = "round";
 
     ctx.beginPath();
 
     ctx.moveTo(player.x + 6, player.y + 27);
-
     ctx.lineTo(player.x, player.y + 39);
 
     ctx.stroke();
@@ -390,7 +442,6 @@ function drawPlayerArms() {
     ctx.beginPath();
 
     ctx.moveTo(player.x + 24, player.y + 27);
-
     ctx.lineTo(player.x + 30, player.y + 39);
 
     ctx.stroke();
@@ -403,15 +454,12 @@ function drawPlayerArms() {
 function drawPlayerLegs() {
 
     ctx.strokeStyle = "#273b50";
-
     ctx.lineWidth = 6;
-
     ctx.lineCap = "round";
 
     ctx.beginPath();
 
     ctx.moveTo(player.x + 10, player.y + 44);
-
     ctx.lineTo(player.x + 8, player.y + 50);
 
     ctx.stroke();
@@ -419,25 +467,65 @@ function drawPlayerLegs() {
     ctx.beginPath();
 
     ctx.moveTo(player.x + 20, player.y + 44);
-
     ctx.lineTo(player.x + 23, player.y + 50);
 
     ctx.stroke();
 }
 
 // ==========================================
-// COMPLETE PLAYER
+// DRAW PLAYER
 // ==========================================
 
 function drawPlayer() {
 
     drawPlayerLegs();
-
     drawPlayerBody();
-
     drawPlayerArms();
-
     drawPlayerHead();
+}
+
+// ==========================================
+// COLLISION DETECTION
+// ==========================================
+
+function checkPlatformCollision() {
+
+    player.onGround = false;
+
+    platforms.forEach(function(platform) {
+
+        const playerBottom = player.y + player.height;
+
+        const playerRight = player.x + player.width;
+
+        const platformRight = platform.x + platform.width;
+
+        // Check horizontal overlap
+        const horizontalCollision =
+            playerRight > platform.x &&
+            player.x < platformRight;
+
+        // Check whether player is crossing the platform top
+        const verticalCollision =
+            playerBottom >= platform.y &&
+            player.previousY + player.height <= platform.y;
+
+        if (
+            horizontalCollision &&
+            verticalCollision &&
+            player.velocityY >= 0
+        ) {
+
+            player.y = platform.y - player.height;
+
+            player.velocityY = 0;
+
+            player.onGround = true;
+
+        }
+
+    });
+
 }
 
 // ==========================================
@@ -445,6 +533,8 @@ function drawPlayer() {
 // ==========================================
 
 function updatePlayer(deltaTime) {
+
+    player.previousY = player.y;
 
     // Horizontal movement
     player.velocityX = 0;
@@ -473,33 +563,19 @@ function updatePlayer(deltaTime) {
 
     }
 
-    // Apply horizontal movement
+    // Move horizontally
     player.x += player.velocityX * deltaTime;
 
     // Apply gravity
     player.velocityY += player.gravity * deltaTime;
 
-    // Apply vertical movement
+    // Move vertically
     player.y += player.velocityY * deltaTime;
 
-    // Ground collision
-    const groundY = 435;
+    // Platform collision
+    checkPlatformCollision();
 
-    if (player.y + player.height >= groundY) {
-
-        player.y = groundY - player.height;
-
-        player.velocityY = 0;
-
-        player.onGround = true;
-
-    } else {
-
-        player.onGround = false;
-
-    }
-
-    // Screen boundary
+    // Screen boundaries
     if (player.x < 0) {
 
         player.x = 0;
@@ -511,6 +587,7 @@ function updatePlayer(deltaTime) {
         player.x = GAME_WIDTH - player.width;
 
     }
+
 }
 
 // ==========================================
@@ -542,7 +619,7 @@ function updateLevelDisplay() {
         "Level " + currentLevel;
 
     document.getElementById("status").innerText =
-        "Player Movement Active";
+        "Platform Collision Active";
 }
 
 // ==========================================
@@ -570,7 +647,7 @@ function drawGame() {
 
     drawWater();
 
-    drawGround();
+    drawPlatforms();
 
     drawGear();
 
@@ -580,7 +657,7 @@ function drawGame() {
 }
 
 // ==========================================
-// MAIN GAME LOOP
+// GAME LOOP
 // ==========================================
 
 function gameLoop(timestamp) {
