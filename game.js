@@ -1,7 +1,7 @@
 
 // ==========================================
 // G1069: DYNAMO STROBOSCOPE
-// PHASE 08 - STROBOSCOPE FLASH SYSTEM
+// PHASE 09 - FREEZE AND UNFREEZE GEARS
 // ==========================================
 
 const canvas = document.getElementById("gameCanvas");
@@ -19,6 +19,10 @@ let gameTime = 0;
 let lastTime = 0;
 
 const keys = {};
+
+// ==========================================
+// COLORS
+// ==========================================
 
 const COLORS = {
     background: "#102536",
@@ -42,11 +46,15 @@ const player = {
     y: 385,
     width: 30,
     height: 50,
+
     speed: 220,
+
     velocityX: 0,
     velocityY: 0,
+
     jumpPower: 420,
     gravity: 1100,
+
     onGround: false,
     previousY: 385
 };
@@ -75,7 +83,9 @@ const gears = [
         teeth: 12,
         speed: 1.8,
         angle: 0,
-        direction: 1
+        direction: 1,
+        frozen: false,
+        freezeTimer: 0
     },
     {
         x: 470,
@@ -84,7 +94,9 @@ const gears = [
         teeth: 14,
         speed: 2.5,
         angle: 0,
-        direction: -1
+        direction: -1,
+        frozen: false,
+        freezeTimer: 0
     },
     {
         x: 680,
@@ -93,7 +105,9 @@ const gears = [
         teeth: 12,
         speed: 1.3,
         angle: 0,
-        direction: 1
+        direction: 1,
+        frozen: false,
+        freezeTimer: 0
     }
 ];
 
@@ -102,33 +116,27 @@ const gears = [
 // ==========================================
 
 const strobe = {
-
     active: false,
 
     duration: 0.35,
-
     timer: 0,
 
     cooldown: 1.0,
-
     cooldownTimer: 0,
 
     radius: 150,
 
     energy: 100,
-
     maxEnergy: 100,
 
     energyCost: 25,
-
     energyRecharge: 18,
 
     flashX: 0,
-
     flashY: 0,
+    flashAge: 0,
 
-    flashAge: 0
-
+    gearFreezeDuration: 3
 };
 
 // ==========================================
@@ -148,7 +156,6 @@ document.addEventListener("keydown", function(event) {
         event.preventDefault();
     }
 
-    // Trigger flash only once per key press
     if (key === "f" && !event.repeat) {
 
         activateStrobe();
@@ -162,6 +169,42 @@ document.addEventListener("keyup", function(event) {
     keys[event.key.toLowerCase()] = false;
 
 });
+
+// ==========================================
+// INITIALIZE GAME
+// ==========================================
+
+function initializeGame() {
+
+    console.log("Phase 09 - Gear Freeze System Initialized");
+
+    gameRunning = true;
+    currentLevel = 1;
+    gameTime = 0;
+
+    player.x = 100;
+    player.y = 385;
+
+    player.velocityX = 0;
+    player.velocityY = 0;
+
+    player.onGround = true;
+
+    strobe.active = false;
+    strobe.timer = 0;
+    strobe.cooldownTimer = 0;
+    strobe.energy = 100;
+
+    gears.forEach(function(gear) {
+
+        gear.angle = 0;
+        gear.frozen = false;
+        gear.freezeTimer = 0;
+
+    });
+
+    updateLevelDisplay();
+}
 
 // ==========================================
 // ACTIVATE STROBOSCOPE
@@ -191,7 +234,35 @@ function activateStrobe() {
 
     strobe.flashAge = 0;
 
-    console.log("Stroboscope Flash Activated!");
+    // Freeze nearby gears
+    let frozenCount = 0;
+
+    gears.forEach(function(gear) {
+
+        const dx = gear.x - strobe.flashX;
+
+        const dy = gear.y - strobe.flashY;
+
+        const distance = Math.sqrt(
+            dx * dx + dy * dy
+        );
+
+        if (distance <= strobe.radius) {
+
+            gear.frozen = true;
+
+            gear.freezeTimer = strobe.gearFreezeDuration;
+
+            frozenCount++;
+
+        }
+
+    });
+
+    console.log(
+        "Stroboscope activated! Gears frozen:",
+        frozenCount
+    );
 
 }
 
@@ -222,12 +293,13 @@ function updateStrobe(deltaTime) {
         strobe.cooldownTimer -= deltaTime;
 
         if (strobe.cooldownTimer < 0) {
+
             strobe.cooldownTimer = 0;
+
         }
 
     }
 
-    // Recharge energy when flash is inactive
     if (!strobe.active) {
 
         strobe.energy +=
@@ -239,6 +311,245 @@ function updateStrobe(deltaTime) {
         );
 
     }
+
+}
+
+// ==========================================
+// UPDATE GEAR FREEZE TIMERS
+// ==========================================
+
+function updateGearFreeze(deltaTime) {
+
+    gears.forEach(function(gear) {
+
+        if (gear.frozen) {
+
+            gear.freezeTimer -= deltaTime;
+
+            if (gear.freezeTimer <= 0) {
+
+                gear.freezeTimer = 0;
+
+                gear.frozen = false;
+
+                console.log("A turbine gear has resumed rotation.");
+
+            }
+
+        }
+
+    });
+
+}
+
+// ==========================================
+// UPDATE GEAR ROTATION
+// ==========================================
+
+function updateGears(deltaTime) {
+
+    gears.forEach(function(gear) {
+
+        // Frozen gears do not rotate
+        if (gear.frozen) {
+            return;
+        }
+
+        gear.angle +=
+            gear.speed * gear.direction * deltaTime;
+
+        if (gear.angle > Math.PI * 2) {
+
+            gear.angle -= Math.PI * 2;
+
+        }
+
+        if (gear.angle < -Math.PI * 2) {
+
+            gear.angle += Math.PI * 2;
+
+        }
+
+    });
+
+}
+
+// ==========================================
+// DRAW GEAR
+// ==========================================
+
+function drawGear(gear) {
+
+    ctx.save();
+
+    ctx.translate(gear.x, gear.y);
+
+    ctx.rotate(gear.angle);
+
+    const outerRadius = gear.radius;
+
+    const innerRadius = gear.radius * 0.76;
+
+    // Frozen gear glow
+    if (gear.frozen) {
+
+        ctx.shadowColor = "#00e5ff";
+
+        ctx.shadowBlur = 22;
+
+    }
+
+    ctx.fillStyle = gear.frozen
+        ? "#3d9eae"
+        : COLORS.gear;
+
+    ctx.strokeStyle = gear.frozen
+        ? "#a6f8ff"
+        : "#c6d5df";
+
+    ctx.lineWidth = 3;
+
+    ctx.beginPath();
+
+    for (let i = 0; i < gear.teeth * 4; i++) {
+
+        const angle =
+            (i / (gear.teeth * 4)) * Math.PI * 2;
+
+        const radius =
+            i % 4 === 0 || i % 4 === 1
+                ? outerRadius
+                : innerRadius;
+
+        const x = Math.cos(angle) * radius;
+
+        const y = Math.sin(angle) * radius;
+
+        if (i === 0) {
+
+            ctx.moveTo(x, y);
+
+        } else {
+
+            ctx.lineTo(x, y);
+
+        }
+
+    }
+
+    ctx.closePath();
+
+    ctx.fill();
+
+    ctx.stroke();
+
+    // Inner ring
+    ctx.fillStyle = COLORS.gearDark;
+
+    ctx.beginPath();
+
+    ctx.arc(
+        0,
+        0,
+        gear.radius * 0.48,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    ctx.strokeStyle = "#b8cbd5";
+
+    ctx.lineWidth = 3;
+
+    ctx.stroke();
+
+    // Center hub
+    ctx.fillStyle = "#172b3a";
+
+    ctx.beginPath();
+
+    ctx.arc(
+        0,
+        0,
+        gear.radius * 0.20,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    ctx.strokeStyle = COLORS.light;
+
+    ctx.stroke();
+
+    // Bolts
+    ctx.fillStyle = "#e5edf2";
+
+    for (let i = 0; i < 4; i++) {
+
+        const angle = i * Math.PI / 2;
+
+        const boltX =
+            Math.cos(angle) * gear.radius * 0.34;
+
+        const boltY =
+            Math.sin(angle) * gear.radius * 0.34;
+
+        ctx.beginPath();
+
+        ctx.arc(
+            boltX,
+            boltY,
+            3,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+
+    }
+
+    ctx.restore();
+
+    // Gear label
+    ctx.fillStyle = "#d8faff";
+
+    ctx.font = "12px Arial";
+
+    ctx.textAlign = "center";
+
+    ctx.fillText(
+        gear.frozen ? "FROZEN" : "TURBINE",
+        gear.x,
+        gear.y + gear.radius + 18
+    );
+
+    if (gear.frozen) {
+
+        ctx.fillStyle = "#00e5ff";
+
+        ctx.fillText(
+            gear.freezeTimer.toFixed(1) + "s",
+            gear.x,
+            gear.y + gear.radius + 32
+        );
+
+    }
+
+}
+
+// ==========================================
+// DRAW ALL GEARS
+// ==========================================
+
+function drawGears() {
+
+    gears.forEach(function(gear) {
+
+        drawGear(gear);
+
+    });
 
 }
 
@@ -259,7 +570,6 @@ function drawStrobeEffect() {
     const opacity =
         Math.max(0, 1 - progress);
 
-    // Outer flash glow
     const gradient = ctx.createRadialGradient(
         strobe.flashX,
         strobe.flashY,
@@ -298,7 +608,6 @@ function drawStrobeEffect() {
 
     ctx.fill();
 
-    // Flash ring
     ctx.strokeStyle =
         `rgba(120,250,255,${opacity})`;
 
@@ -316,32 +625,20 @@ function drawStrobeEffect() {
 
     ctx.stroke();
 
-    // Central light
-    ctx.fillStyle = `rgba(255,255,255,${opacity})`;
-
-    ctx.beginPath();
-
-    ctx.arc(
-        strobe.flashX,
-        strobe.flashY,
-        12,
-        0,
-        Math.PI * 2
-    );
-
-    ctx.fill();
-
 }
 
 // ==========================================
-// DRAW STROBE STATUS
+// STROBE STATUS
 // ==========================================
 
 function drawStrobeStatus() {
 
     const barX = 20;
+
     const barY = 105;
+
     const barWidth = 180;
+
     const barHeight = 14;
 
     ctx.fillStyle = "#122633";
@@ -422,6 +719,7 @@ function drawBackground() {
     );
 
     gradient.addColorStop(0, "#183b50");
+
     gradient.addColorStop(1, "#081722");
 
     ctx.fillStyle = gradient;
@@ -602,173 +900,6 @@ function drawPlatforms() {
 
             ctx.fill();
 
-        }
-
-    });
-
-}
-
-// ==========================================
-// DRAW ONE GEAR
-// ==========================================
-
-function drawGear(gear) {
-
-    ctx.save();
-
-    ctx.translate(gear.x, gear.y);
-
-    ctx.rotate(gear.angle);
-
-    const outerRadius = gear.radius;
-    const innerRadius = gear.radius * 0.76;
-
-    ctx.fillStyle = COLORS.gear;
-
-    ctx.strokeStyle = "#c6d5df";
-
-    ctx.lineWidth = 3;
-
-    ctx.beginPath();
-
-    for (let i = 0; i < gear.teeth * 4; i++) {
-
-        const angle =
-            (i / (gear.teeth * 4)) * Math.PI * 2;
-
-        const radius =
-            i % 4 === 0 || i % 4 === 1
-                ? outerRadius
-                : innerRadius;
-
-        const x = Math.cos(angle) * radius;
-
-        const y = Math.sin(angle) * radius;
-
-        if (i === 0) {
-            ctx.moveTo(x, y);
-        } else {
-            ctx.lineTo(x, y);
-        }
-
-    }
-
-    ctx.closePath();
-
-    ctx.fill();
-
-    ctx.stroke();
-
-    ctx.fillStyle = COLORS.gearDark;
-
-    ctx.beginPath();
-
-    ctx.arc(0, 0, gear.radius * 0.48, 0, Math.PI * 2);
-
-    ctx.fill();
-
-    ctx.strokeStyle = "#b8cbd5";
-
-    ctx.lineWidth = 3;
-
-    ctx.beginPath();
-
-    ctx.arc(0, 0, gear.radius * 0.48, 0, Math.PI * 2);
-
-    ctx.stroke();
-
-    ctx.fillStyle = "#172b3a";
-
-    ctx.beginPath();
-
-    ctx.arc(0, 0, gear.radius * 0.20, 0, Math.PI * 2);
-
-    ctx.fill();
-
-    ctx.strokeStyle = COLORS.light;
-
-    ctx.lineWidth = 3;
-
-    ctx.beginPath();
-
-    ctx.arc(0, 0, gear.radius * 0.20, 0, Math.PI * 2);
-
-    ctx.stroke();
-
-    // Center bolts
-    ctx.fillStyle = "#e5edf2";
-
-    for (let i = 0; i < 4; i++) {
-
-        const angle = i * Math.PI / 2;
-
-        const boltX =
-            Math.cos(angle) * gear.radius * 0.34;
-
-        const boltY =
-            Math.sin(angle) * gear.radius * 0.34;
-
-        ctx.beginPath();
-
-        ctx.arc(
-            boltX,
-            boltY,
-            3,
-            0,
-            Math.PI * 2
-        );
-
-        ctx.fill();
-
-    }
-
-    ctx.restore();
-
-    ctx.fillStyle = "#d8faff";
-
-    ctx.font = "12px Arial";
-
-    ctx.textAlign = "center";
-
-    ctx.fillText(
-        "TURBINE",
-        gear.x,
-        gear.y + gear.radius + 18
-    );
-
-}
-
-// ==========================================
-// DRAW ALL GEARS
-// ==========================================
-
-function drawGears() {
-
-    gears.forEach(function(gear) {
-
-        drawGear(gear);
-
-    });
-
-}
-
-// ==========================================
-// UPDATE GEARS
-// ==========================================
-
-function updateGears(deltaTime) {
-
-    gears.forEach(function(gear) {
-
-        gear.angle +=
-            gear.speed * gear.direction * deltaTime;
-
-        if (gear.angle > Math.PI * 2) {
-            gear.angle -= Math.PI * 2;
-        }
-
-        if (gear.angle < -Math.PI * 2) {
-            gear.angle += Math.PI * 2;
         }
 
     });
@@ -988,11 +1119,15 @@ function updatePlayer(deltaTime) {
     player.velocityX = 0;
 
     if (keys["a"] || keys["arrowleft"]) {
+
         player.velocityX = -player.speed;
+
     }
 
     if (keys["d"] || keys["arrowright"]) {
+
         player.velocityX = player.speed;
+
     }
 
     if (
@@ -1015,11 +1150,15 @@ function updatePlayer(deltaTime) {
     checkPlatformCollision();
 
     if (player.x < 0) {
+
         player.x = 0;
+
     }
 
     if (player.x + player.width > GAME_WIDTH) {
+
         player.x = GAME_WIDTH - player.width;
+
     }
 
 }
@@ -1054,7 +1193,7 @@ function updateLevelDisplay() {
         "Level " + currentLevel;
 
     document.getElementById("status").innerText =
-        "Stroboscope System Active";
+        "Gear Freeze System Active";
 
 }
 
@@ -1070,9 +1209,11 @@ function updateGame(deltaTime) {
 
     updatePlayer(deltaTime);
 
-    updateGears(deltaTime);
-
     updateStrobe(deltaTime);
+
+    updateGearFreeze(deltaTime);
+
+    updateGears(deltaTime);
 
 }
 
