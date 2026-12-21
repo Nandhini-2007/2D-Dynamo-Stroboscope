@@ -2,8 +2,8 @@
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
-const GAME_WIDTH = 900;
-const GAME_HEIGHT = 500;
+const WIDTH = 900;
+const HEIGHT = 500;
 
 // ==========================================
 // GAME STATE
@@ -18,8 +18,15 @@ let lastTime = 0;
 let level2Unlocked =
     localStorage.getItem("dynamoLevel2Unlocked") === "true";
 
-let bestCompletionTime =
-    Number(localStorage.getItem("dynamoLevel1BestTime")) || 0;
+let completedLevels = {
+    1: localStorage.getItem("dynamoLevel1Completed") === "true",
+    2: localStorage.getItem("dynamoLevel2Completed") === "true"
+};
+
+let bestTimes = {
+    1: Number(localStorage.getItem("dynamoLevel1BestTime")) || 0,
+    2: Number(localStorage.getItem("dynamoLevel2BestTime")) || 0
+};
 
 const keys = {};
 
@@ -42,87 +49,128 @@ const player = {
 };
 
 // ==========================================
-// LEVEL OBJECTIVE
+// LEVEL CONFIGURATIONS
 // ==========================================
 
-const levelObjective = {
-    title: "LEVEL 1: TURBINE CROSSING",
+const levels = {
 
-    exit: {
-        x: 810,
-        y: 240,
-        width: 55,
-        height: 50
+    1: {
+        title: "LEVEL 1: TURBINE CROSSING",
+
+        objective: "Freeze the middle turbine and cross.",
+
+        startX: 100,
+        startY: 385,
+
+        exit: {
+            x: 810,
+            y: 240,
+            width: 55,
+            height: 50
+        },
+
+        platforms: [
+            { x: 0, y: 435, width: 330, height: 20 },
+            { x: 600, y: 435, width: 300, height: 20 },
+            { x: 190, y: 370, width: 140, height: 15 },
+            { x: 390, y: 315, width: 140, height: 15 },
+            { x: 600, y: 370, width: 150, height: 15 },
+            { x: 760, y: 290, width: 120, height: 15 }
+        ],
+
+        gears: [
+            {
+                x: 290, y: 290, radius: 38,
+                teeth: 12, speed: 1.8, direction: 1
+            },
+            {
+                x: 470, y: 235, radius: 45,
+                teeth: 14, speed: 2.5, direction: -1
+            },
+            {
+                x: 680, y: 290, radius: 40,
+                teeth: 12, speed: 1.3, direction: 1
+            }
+        ],
+
+        bridge: {
+            x: 330,
+            y: 435,
+            width: 270,
+            height: 20
+        },
+
+        strobeRadius: 150,
+        freezeDuration: 3,
+        bridgeDuration: 3
+    },
+
+    2: {
+        title: "LEVEL 2: DYNAMO CHALLENGE",
+
+        objective: "Synchronize the turbine and activate the bridge.",
+
+        startX: 70,
+        startY: 385,
+
+        exit: {
+            x: 820,
+            y: 240,
+            width: 55,
+            height: 50
+        },
+
+        platforms: [
+            { x: 0, y: 435, width: 250, height: 20 },
+            { x: 650, y: 435, width: 250, height: 20 },
+
+            { x: 100, y: 365, width: 130, height: 15 },
+            { x: 280, y: 350, width: 150, height: 15 },
+            { x: 490, y: 330, width: 130, height: 15 },
+            { x: 680, y: 365, width: 130, height: 15 },
+            { x: 780, y: 290, width: 100, height: 15 }
+        ],
+
+        gears: [
+            {
+                x: 200, y: 275, radius: 38,
+                teeth: 12, speed: 2.8, direction: -1
+            },
+            {
+                x: 450, y: 260, radius: 48,
+                teeth: 16, speed: 3.6, direction: 1
+            },
+            {
+                x: 700, y: 275, radius: 42,
+                teeth: 14, speed: 3.1, direction: -1
+            }
+        ],
+
+        bridge: {
+            x: 250,
+            y: 435,
+            width: 400,
+            height: 20
+        },
+
+        strobeRadius: 190,
+        freezeDuration: 2.5,
+        bridgeDuration: 3.5
     }
+
 };
 
-let gameMessage = "Reach the middle turbine platform.";
+// ==========================================
+// CURRENT LEVEL DATA
+// ==========================================
+
+let levelData = null;
+let gears = [];
+let platforms = [];
+let safeBridge = {};
+
+let gameMessage = "";
 let messageColor = "#ffffff";
-
-// ==========================================
-// PLATFORMS
-// ==========================================
-
-const platforms = [
-    { x: 0, y: 435, width: 330, height: 20, type: "ground" },
-    { x: 600, y: 435, width: 300, height: 20, type: "ground" },
-
-    { x: 190, y: 370, width: 140, height: 15, type: "metal" },
-    { x: 390, y: 315, width: 140, height: 15, type: "metal" },
-    { x: 600, y: 370, width: 150, height: 15, type: "metal" },
-    { x: 760, y: 290, width: 120, height: 15, type: "metal" }
-];
-
-// ==========================================
-// GEARS
-// ==========================================
-
-const gears = [
-    {
-        x: 290,
-        y: 290,
-        radius: 38,
-        teeth: 12,
-        speed: 1.8,
-        angle: 0,
-        direction: 1,
-        frozen: false,
-        freezeTimer: 0,
-        safeAngle: 0,
-        safeGapWidth: 0.55,
-        safeAligned: true
-    },
-
-    {
-        x: 470,
-        y: 235,
-        radius: 45,
-        teeth: 14,
-        speed: 2.5,
-        angle: 0,
-        direction: -1,
-        frozen: false,
-        freezeTimer: 0,
-        safeAngle: 0,
-        safeGapWidth: 0.55,
-        safeAligned: true
-    },
-
-    {
-        x: 680,
-        y: 290,
-        radius: 40,
-        teeth: 12,
-        speed: 1.3,
-        angle: 0,
-        direction: 1,
-        frozen: false,
-        freezeTimer: 0,
-        safeAngle: 0,
-        safeGapWidth: 0.55,
-        safeAligned: true
-    }
-];
 
 // ==========================================
 // STROBOSCOPE
@@ -134,78 +182,117 @@ const strobe = {
     timer: 0,
     cooldown: 1,
     cooldownTimer: 0,
-    radius: 150,
     energy: 100,
     maxEnergy: 100,
     energyCost: 25,
-    energyRecharge: 18,
+    recharge: 18,
     flashX: 0,
-    flashY: 0,
-    gearFreezeDuration: 3
+    flashY: 0
 };
 
 // ==========================================
-// SAFE BRIDGE
+// LOAD LEVEL
 // ==========================================
 
-const safeBridge = {
-    x: 330,
-    y: 435,
-    width: 270,
-    height: 20,
-    active: false,
-    timer: 0,
-    duration: 3
-};
+function loadLevel(levelNumber) {
 
-// ==========================================
-// LEVEL SELECTION SYSTEM
-// ==========================================
-
-function updateLevelSelection() {
-
-    const level1Button =
-        document.getElementById("level1Button");
-
-    const level2Button =
-        document.getElementById("level2Button");
-
-    const unlockMessage =
-        document.getElementById("unlockMessage");
-
-    level1Button.disabled = false;
-
-    if (level2Unlocked) {
-
-        level2Button.disabled = false;
-
-        level2Button.innerText =
-            "🔓 Level 2 - Unlocked";
-
-        unlockMessage.innerText =
-            "Congratulations! Level 2 is unlocked.";
-
-        unlockMessage.style.color = "#00ffae";
-
-    } else {
-
-        level2Button.disabled = true;
-
-        level2Button.innerText =
-            "🔒 Level 2 - Locked";
-
-        unlockMessage.innerText =
-            "Complete Level 1 to unlock Level 2.";
-
-        unlockMessage.style.color = "#f1c40f";
-
+    if (levelNumber === 2 && !level2Unlocked) {
+        alert("Complete Level 1 to unlock Level 2!");
+        return;
     }
+
+    currentLevel = levelNumber;
+
+    levelData = levels[currentLevel];
+
+    platforms = levelData.platforms.map(function(p) {
+        return { ...p };
+    });
+
+    gears = levelData.gears.map(function(g) {
+
+        return {
+            ...g,
+            angle: 0,
+            frozen: false,
+            freezeTimer: 0,
+            safeAngle: 0,
+            safeGapWidth: 0.55,
+            safeAligned: true
+        };
+
+    });
+
+    safeBridge = {
+        ...levelData.bridge,
+        active: false,
+        timer: 0
+    };
+
+    player.x = levelData.startX;
+    player.y = levelData.startY;
+
+    player.velocityX = 0;
+    player.velocityY = 0;
+    player.onGround = false;
+
+    strobe.active = false;
+    strobe.timer = 0;
+    strobe.cooldownTimer = 0;
+    strobe.energy = 100;
+
+    gameTime = 0;
+
+    gameRunning = true;
+    levelCompleted = false;
+
+    gameMessage = levelData.objective;
+    messageColor = "#ffffff";
+
+    updateLevelDisplay();
+    updateLevelSelection();
 
 }
 
 // ==========================================
-// LEVEL DISPLAY
+// LEVEL SELECTION
 // ==========================================
+
+function updateLevelSelection() {
+
+    const button1 = document.getElementById("level1Button");
+    const button2 = document.getElementById("level2Button");
+    const message = document.getElementById("unlockMessage");
+
+    if (!button1 || !button2 || !message) return;
+
+    button1.disabled = false;
+
+    if (level2Unlocked) {
+
+        button2.disabled = false;
+
+        button2.innerText = "🔓 Level 2 - Dynamo Challenge";
+
+        message.innerText =
+            "Level 2 unlocked! Enter the advanced turbine challenge.";
+
+        message.style.color = "#00ffae";
+
+    } else {
+
+        button2.disabled = true;
+
+        button2.innerText = "🔒 Level 2 - Locked";
+
+        message.innerText =
+            "Complete Level 1 to unlock Level 2.";
+
+        message.style.color = "#f1c40f";
+
+    }
+
+}
 
 function updateLevelDisplay() {
 
@@ -218,59 +305,11 @@ function updateLevelDisplay() {
 }
 
 // ==========================================
-// INITIALIZE LEVEL 1
-// ==========================================
-
-function initializeGame() {
-
-    currentLevel = 1;
-
-    gameRunning = true;
-    levelCompleted = false;
-    gameTime = 0;
-
-    player.x = 100;
-    player.y = 385;
-
-    player.velocityX = 0;
-    player.velocityY = 0;
-
-    player.onGround = false;
-
-    strobe.active = false;
-    strobe.timer = 0;
-    strobe.cooldownTimer = 0;
-    strobe.energy = 100;
-
-    safeBridge.active = false;
-    safeBridge.timer = 0;
-
-    gears.forEach(function(gear) {
-
-        gear.angle = 0;
-        gear.frozen = false;
-        gear.freezeTimer = 0;
-        gear.safeAligned = true;
-
-    });
-
-    gameMessage = "Reach the middle turbine platform.";
-    messageColor = "#ffffff";
-
-    updateLevelDisplay();
-
-}
-
-// ==========================================
-// RESTART
+// RESTART LEVEL
 // ==========================================
 
 function restartLevel() {
-
-    if (currentLevel === 1) {
-        initializeGame();
-    }
-
+    loadLevel(currentLevel);
 }
 
 // ==========================================
@@ -286,7 +325,6 @@ function activateStrobe() {
     if (strobe.energy < strobe.energyCost) return;
 
     strobe.active = true;
-
     strobe.timer = strobe.duration;
 
     strobe.cooldownTimer = strobe.cooldown;
@@ -296,40 +334,62 @@ function activateStrobe() {
     strobe.flashX = player.x + player.width / 2;
     strobe.flashY = player.y + player.height / 2;
 
-    gears.forEach(function(gear, index) {
+    let middleGear = gears[1];
+
+    gears.forEach(function(gear) {
 
         const distance = Math.hypot(
             gear.x - strobe.flashX,
             gear.y - strobe.flashY
         );
 
-        if (distance <= strobe.radius) {
+        if (distance <= levelData.strobeRadius) {
 
             gear.frozen = true;
-
-            gear.freezeTimer =
-                strobe.gearFreezeDuration;
-
-            if (index === 1 && gear.safeAligned) {
-
-                safeBridge.active = true;
-                safeBridge.timer = safeBridge.duration;
-
-                gameMessage =
-                    "Bridge activated! Cross quickly!";
-
-                messageColor = "#00ffae";
-
-            }
+            gear.freezeTimer = levelData.freezeDuration;
 
         }
 
     });
 
+    // Activate bridge only when middle turbine
+    // is in the correct safe-gap position.
+
+    const middleDistance = Math.hypot(
+        middleGear.x - strobe.flashX,
+        middleGear.y - strobe.flashY
+    );
+
+    if (
+        middleDistance <= levelData.strobeRadius &&
+        middleGear.safeAligned
+    ) {
+
+        middleGear.frozen = true;
+        middleGear.freezeTimer = levelData.freezeDuration;
+
+        safeBridge.active = true;
+        safeBridge.timer = levelData.bridgeDuration;
+
+        gameMessage = "SAFE BRIDGE ACTIVATED! CROSS NOW!";
+        messageColor = "#00ffae";
+
+    } else if (middleDistance <= levelData.strobeRadius) {
+
+        gameMessage = "Wrong timing! Wait for the green safe gap.";
+        messageColor = "#ffbd59";
+
+    } else {
+
+        gameMessage = "Move closer to the middle turbine!";
+        messageColor = "#ffbd59";
+
+    }
+
 }
 
 // ==========================================
-// UPDATE STROBOSCOPE
+// UPDATE STROBE
 // ==========================================
 
 function updateStrobe(dt) {
@@ -340,8 +400,8 @@ function updateStrobe(dt) {
 
         if (strobe.timer <= 0) {
 
-            strobe.active = false;
             strobe.timer = 0;
+            strobe.active = false;
 
         }
 
@@ -358,7 +418,7 @@ function updateStrobe(dt) {
 
         strobe.energy = Math.min(
             strobe.maxEnergy,
-            strobe.energy + strobe.energyRecharge * dt
+            strobe.energy + strobe.recharge * dt
         );
 
     }
@@ -403,32 +463,27 @@ function updateGears(dt) {
 // SAFE GAP DETECTION
 // ==========================================
 
-function checkSafeGap(gear) {
-
-    const difference = Math.atan2(
-        Math.sin(gear.angle - gear.safeAngle),
-        Math.cos(gear.angle - gear.safeAngle)
-    );
-
-    return Math.abs(difference) <= gear.safeGapWidth;
-
-}
-
 function updateSafeGapStatus() {
 
     gears.forEach(function(gear) {
 
-        gear.safeAligned = checkSafeGap(gear);
+        const difference = Math.atan2(
+            Math.sin(gear.angle - gear.safeAngle),
+            Math.cos(gear.angle - gear.safeAngle)
+        );
+
+        gear.safeAligned =
+            Math.abs(difference) <= gear.safeGapWidth;
 
     });
 
 }
 
 // ==========================================
-// UPDATE BRIDGE
+// BRIDGE TIMER
 // ==========================================
 
-function updateSafeBridge(dt) {
+function updateBridge(dt) {
 
     if (!safeBridge.active) return;
 
@@ -439,7 +494,7 @@ function updateSafeBridge(dt) {
         safeBridge.timer = 0;
         safeBridge.active = false;
 
-        gameMessage = "Bridge expired! Activate it again.";
+        gameMessage = "Bridge expired! Try again.";
         messageColor = "#ff7777";
 
     }
@@ -479,7 +534,6 @@ function checkPlatformCollision() {
             player.y = platform.y - player.height;
 
             player.velocityY = 0;
-
             player.onGround = true;
 
         }
@@ -512,7 +566,6 @@ function updatePlayer(dt) {
     ) {
 
         player.velocityY = -player.jumpPower;
-
         player.onGround = false;
 
     }
@@ -527,14 +580,15 @@ function updatePlayer(dt) {
 
     player.x = Math.max(
         0,
-        Math.min(GAME_WIDTH - player.width, player.x)
+        Math.min(WIDTH - player.width, player.x)
     );
 
-    // Falling into water
-    if (player.y > GAME_HEIGHT + 30) {
+    // Water fall reset
 
-        player.x = 100;
-        player.y = 385;
+    if (player.y > HEIGHT + 30) {
+
+        player.x = levelData.startX;
+        player.y = levelData.startY;
 
         player.velocityX = 0;
         player.velocityY = 0;
@@ -544,7 +598,7 @@ function updatePlayer(dt) {
         safeBridge.active = false;
         safeBridge.timer = 0;
 
-        gameMessage = "You fell! Try again.";
+        gameMessage = "You fell into the water! Try again.";
         messageColor = "#ff7777";
 
     }
@@ -552,7 +606,7 @@ function updatePlayer(dt) {
 }
 
 // ==========================================
-// COMPLETE LEVEL 1
+// COMPLETE LEVEL
 // ==========================================
 
 function completeLevel() {
@@ -562,36 +616,41 @@ function completeLevel() {
     levelCompleted = true;
     gameRunning = false;
 
-    // Save Level 1 completion
+    completedLevels[currentLevel] = true;
+
     localStorage.setItem(
-        "dynamoLevel1Completed",
+        "dynamoLevel" + currentLevel + "Completed",
         "true"
     );
 
-    // Unlock Level 2
-    level2Unlocked = true;
-
-    localStorage.setItem(
-        "dynamoLevel2Unlocked",
-        "true"
-    );
-
-    // Save best time
     if (
-        bestCompletionTime === 0 ||
-        gameTime < bestCompletionTime
+        bestTimes[currentLevel] === 0 ||
+        gameTime < bestTimes[currentLevel]
     ) {
 
-        bestCompletionTime = gameTime;
+        bestTimes[currentLevel] = gameTime;
 
         localStorage.setItem(
-            "dynamoLevel1BestTime",
-            String(bestCompletionTime)
+            "dynamoLevel" + currentLevel + "BestTime",
+            String(gameTime)
         );
 
     }
 
-    gameMessage = "LEVEL 1 COMPLETED!";
+    // Unlock Level 2 after Level 1
+
+    if (currentLevel === 1) {
+
+        level2Unlocked = true;
+
+        localStorage.setItem(
+            "dynamoLevel2Unlocked",
+            "true"
+        );
+
+    }
+
+    gameMessage = "LEVEL " + currentLevel + " COMPLETED!";
     messageColor = "#00ffae";
 
     updateLevelDisplay();
@@ -603,11 +662,11 @@ function completeLevel() {
 // CHECK EXIT
 // ==========================================
 
-function checkLevelCompletion() {
+function checkExit() {
 
     if (levelCompleted) return;
 
-    const exit = levelObjective.exit;
+    const exit = levelData.exit;
 
     const touchingExit =
         player.x + player.width > exit.x &&
@@ -616,91 +675,91 @@ function checkLevelCompletion() {
         player.y < exit.y + exit.height;
 
     if (touchingExit) {
-
         completeLevel();
-
     }
 
 }
 
 // ==========================================
-// DRAW BACKGROUND
+// BACKGROUND
 // ==========================================
 
 function drawBackground() {
 
     const gradient = ctx.createLinearGradient(
-        0, 0, 0, GAME_HEIGHT
+        0, 0, 0, HEIGHT
     );
 
-    gradient.addColorStop(0, "#183b50");
-    gradient.addColorStop(1, "#081722");
+    if (currentLevel === 1) {
+
+        gradient.addColorStop(0, "#183b50");
+        gradient.addColorStop(1, "#081722");
+
+    } else {
+
+        gradient.addColorStop(0, "#39234f");
+        gradient.addColorStop(1, "#10152b");
+
+    }
 
     ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-    ctx.fillRect(
-        0, 0, GAME_WIDTH, GAME_HEIGHT
-    );
+    for (let x = 0; x < WIDTH; x += 120) {
 
-    for (let x = 0; x < GAME_WIDTH; x += 120) {
-
-        ctx.fillStyle = "#1d3d50";
+        ctx.fillStyle =
+            currentLevel === 1 ? "#1d3d50" : "#302b4d";
 
         ctx.fillRect(x, 70, 100, 340);
 
-        ctx.strokeStyle = "#31566a";
+        ctx.strokeStyle =
+            currentLevel === 1 ? "#31566a" : "#655080";
 
         ctx.strokeRect(x, 70, 100, 340);
 
     }
 
     ctx.fillStyle = "#243f50";
-
-    ctx.fillRect(0, 0, GAME_WIDTH, 45);
+    ctx.fillRect(0, 0, WIDTH, 45);
 
 }
 
 // ==========================================
-// DRAW PIPES
+// PIPES
 // ==========================================
 
 function drawPipes() {
 
     ctx.fillStyle = "#526b78";
-
     ctx.fillRect(40, 115, 820, 22);
 
     ctx.strokeStyle = "#9aabb5";
     ctx.lineWidth = 3;
-
     ctx.strokeRect(40, 115, 820, 22);
 
     ctx.fillStyle = "#405c6b";
-
     ctx.fillRect(770, 115, 35, 160);
 
 }
 
 // ==========================================
-// DRAW WATER
+// WATER
 // ==========================================
 
 function drawWater() {
 
     ctx.fillStyle = "#07536a";
-
-    ctx.fillRect(0, 455, GAME_WIDTH, 45);
+    ctx.fillRect(0, 455, WIDTH, 45);
 
     ctx.strokeStyle = "#19c7df";
     ctx.lineWidth = 2;
 
-    for (let x = 0; x < GAME_WIDTH; x += 45) {
+    for (let x = 0; x < WIDTH; x += 45) {
 
         const y =
             465 + Math.sin(gameTime * 3 + x * 0.03) * 5;
 
         ctx.beginPath();
-
         ctx.moveTo(x, y);
 
         ctx.quadraticCurveTo(
@@ -717,7 +776,7 @@ function drawWater() {
 }
 
 // ==========================================
-// DRAW PLATFORMS
+// PLATFORMS
 // ==========================================
 
 function drawPlatforms() {
@@ -725,9 +784,7 @@ function drawPlatforms() {
     platforms.forEach(function(platform) {
 
         ctx.fillStyle =
-            platform.type === "ground"
-                ? "#536878"
-                : "#718b9a";
+            currentLevel === 1 ? "#718b9a" : "#947da9";
 
         ctx.fillRect(
             platform.x,
@@ -736,7 +793,7 @@ function drawPlatforms() {
             platform.height
         );
 
-        ctx.fillStyle = "#b4c8d3";
+        ctx.fillStyle = "#c2d5df";
 
         ctx.fillRect(
             platform.x,
@@ -759,10 +816,10 @@ function drawPlatforms() {
 }
 
 // ==========================================
-// DRAW SAFE BRIDGE
+// BRIDGE
 // ==========================================
 
-function drawSafeBridge() {
+function drawBridge() {
 
     if (!safeBridge.active) {
 
@@ -789,10 +846,13 @@ function drawSafeBridge() {
 
     }
 
-    ctx.fillStyle = "#00cfa5";
+    ctx.fillStyle =
+        currentLevel === 1 ? "#00cfa5" : "#b46cff";
 
-    ctx.shadowColor = "#00ffc8";
-    ctx.shadowBlur = 15;
+    ctx.shadowColor =
+        currentLevel === 1 ? "#00ffc8" : "#d99aff";
+
+    ctx.shadowBlur = 18;
 
     ctx.fillRect(
         safeBridge.x,
@@ -814,7 +874,7 @@ function drawSafeBridge() {
     );
 
     ctx.fillText(
-        safeBridge.timer.toFixed(1) + " seconds",
+        "Time: " + safeBridge.timer.toFixed(1) + "s",
         safeBridge.x + safeBridge.width / 2,
         safeBridge.y + 35
     );
@@ -822,7 +882,7 @@ function drawSafeBridge() {
 }
 
 // ==========================================
-// DRAW GEAR
+// DRAW GEARS
 // ==========================================
 
 function drawGear(gear) {
@@ -832,18 +892,19 @@ function drawGear(gear) {
     ctx.translate(gear.x, gear.y);
     ctx.rotate(gear.angle);
 
+    ctx.fillStyle =
+        gear.frozen ? "#39b8ca" :
+        currentLevel === 1 ? "#8799a5" : "#b28bcf";
+
+    ctx.strokeStyle = "#d4e3ed";
+    ctx.lineWidth = 3;
+
     if (gear.frozen) {
 
         ctx.shadowColor = "#00e5ff";
         ctx.shadowBlur = 20;
 
     }
-
-    ctx.fillStyle =
-        gear.frozen ? "#3d9eae" : "#8799a5";
-
-    ctx.strokeStyle = "#d4e3ed";
-    ctx.lineWidth = 3;
 
     ctx.beginPath();
 
@@ -860,11 +921,8 @@ function drawGear(gear) {
         const x = Math.cos(angle) * radius;
         const y = Math.sin(angle) * radius;
 
-        if (i === 0) {
-            ctx.moveTo(x, y);
-        } else {
-            ctx.lineTo(x, y);
-        }
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
 
     }
 
@@ -925,20 +983,10 @@ function drawGear(gear) {
 }
 
 // ==========================================
-// DRAW ALL GEARS
+// SAFE GAP INDICATORS
 // ==========================================
 
-function drawGears() {
-
-    gears.forEach(drawGear);
-
-}
-
-// ==========================================
-// DRAW SAFE GAP INDICATORS
-// ==========================================
-
-function drawSafeGapIndicators() {
+function drawSafeGaps() {
 
     gears.forEach(function(gear) {
 
@@ -948,7 +996,6 @@ function drawSafeGapIndicators() {
         ctx.rotate(gear.angle);
 
         ctx.beginPath();
-
         ctx.moveTo(0, 0);
 
         ctx.arc(
@@ -986,12 +1033,11 @@ function drawSafeGapIndicators() {
 }
 
 // ==========================================
-// DRAW PLAYER
+// PLAYER
 // ==========================================
 
 function drawPlayer() {
 
-    // Legs
     ctx.strokeStyle = "#273b50";
     ctx.lineWidth = 6;
     ctx.lineCap = "round";
@@ -1006,7 +1052,6 @@ function drawPlayer() {
     ctx.lineTo(player.x + 23, player.y + 50);
     ctx.stroke();
 
-    // Body
     ctx.fillStyle = "#e67e22";
 
     ctx.fillRect(
@@ -1025,7 +1070,6 @@ function drawPlayer() {
         17
     );
 
-    // Arms
     ctx.strokeStyle = "#f2c49b";
     ctx.lineWidth = 5;
 
@@ -1039,7 +1083,6 @@ function drawPlayer() {
     ctx.lineTo(player.x + 30, player.y + 39);
     ctx.stroke();
 
-    // Head
     ctx.fillStyle = "#f2c49b";
 
     ctx.beginPath();
@@ -1054,7 +1097,6 @@ function drawPlayer() {
 
     ctx.fill();
 
-    // Helmet
     ctx.fillStyle = "#ffb52e";
 
     ctx.beginPath();
@@ -1079,14 +1121,20 @@ function drawPlayer() {
 }
 
 // ==========================================
-// DRAW EXIT
+// EXIT
 // ==========================================
 
 function drawExit() {
 
-    const exit = levelObjective.exit;
+    const exit = levelData.exit;
 
-    ctx.fillStyle = "#00ffae";
+    ctx.fillStyle =
+        currentLevel === 1 ? "#00ffae" : "#d58aff";
+
+    ctx.shadowColor =
+        currentLevel === 1 ? "#00ffae" : "#d58aff";
+
+    ctx.shadowBlur = 15;
 
     ctx.fillRect(
         exit.x,
@@ -1094,6 +1142,8 @@ function drawExit() {
         exit.width,
         exit.height
     );
+
+    ctx.shadowBlur = 0;
 
     ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = 3;
@@ -1118,7 +1168,7 @@ function drawExit() {
 }
 
 // ==========================================
-// DRAW STROBE EFFECT
+// STROBE EFFECT
 // ==========================================
 
 function drawStrobeEffect() {
@@ -1129,7 +1179,7 @@ function drawStrobeEffect() {
         1 - strobe.timer / strobe.duration;
 
     const radius =
-        25 + progress * strobe.radius;
+        25 + progress * levelData.strobeRadius;
 
     const opacity =
         Math.max(0, 1 - progress);
@@ -1175,22 +1225,23 @@ function drawStrobeEffect() {
 }
 
 // ==========================================
-// DRAW HUD
+// HUD
 // ==========================================
 
 function drawHUD() {
 
-    ctx.fillStyle = "#00e5ff";
+    ctx.fillStyle =
+        currentLevel === 1 ? "#00e5ff" : "#d58aff";
+
     ctx.font = "bold 23px Arial";
     ctx.textAlign = "center";
 
     ctx.fillText(
-        levelObjective.title,
-        GAME_WIDTH / 2,
+        levelData.title,
+        WIDTH / 2,
         85
     );
 
-    // Energy text
     ctx.textAlign = "left";
     ctx.font = "13px Arial";
     ctx.fillStyle = "#ffffff";
@@ -1202,9 +1253,7 @@ function drawHUD() {
         105
     );
 
-    // Energy bar
     ctx.fillStyle = "#122633";
-
     ctx.fillRect(20, 112, 180, 13);
 
     ctx.fillStyle = "#00e5ff";
@@ -1217,36 +1266,32 @@ function drawHUD() {
     );
 
     ctx.strokeStyle = "#ffffff";
-
     ctx.strokeRect(20, 112, 180, 13);
 
-    // Objective
     ctx.fillStyle = "#ffffff";
     ctx.font = "14px Arial";
 
     ctx.fillText(
-        "OBJECTIVE: Freeze the middle turbine and cross.",
+        "OBJECTIVE: " + levelData.objective,
         20,
         145
     );
 
-    // Timer
     ctx.textAlign = "right";
 
     ctx.fillText(
         "TIME: " + gameTime.toFixed(1) + "s",
-        GAME_WIDTH - 20,
+        WIDTH - 20,
         105
     );
 
-    // Game message
     ctx.textAlign = "center";
     ctx.fillStyle = messageColor;
     ctx.font = "bold 15px Arial";
 
     ctx.fillText(
         gameMessage,
-        GAME_WIDTH / 2,
+        WIDTH / 2,
         475
     );
 
@@ -1260,33 +1305,29 @@ function drawCompletionScreen() {
 
     if (!levelCompleted) return;
 
-    ctx.fillStyle = "rgba(0,0,0,0.85)";
-
-    ctx.fillRect(
-        0,
-        0,
-        GAME_WIDTH,
-        GAME_HEIGHT
-    );
+    ctx.fillStyle = "rgba(0,0,0,0.86)";
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
     ctx.textAlign = "center";
 
     ctx.fillStyle = "#00ffae";
-    ctx.font = "bold 42px Arial";
+    ctx.font = "bold 38px Arial";
 
     ctx.fillText(
-        "LEVEL 1 COMPLETED!",
-        GAME_WIDTH / 2,
-        155
+        "LEVEL " + currentLevel + " COMPLETED!",
+        WIDTH / 2,
+        145
     );
 
     ctx.fillStyle = "#ffffff";
-    ctx.font = "20px Arial";
+    ctx.font = "19px Arial";
 
     ctx.fillText(
-        "Congratulations! You crossed the turbine pit.",
-        GAME_WIDTH / 2,
-        205
+        currentLevel === 1
+            ? "You crossed the first turbine pit!"
+            : "You mastered the advanced dynamo challenge!",
+        WIDTH / 2,
+        195
     );
 
     ctx.fillStyle = "#00e5ff";
@@ -1295,8 +1336,8 @@ function drawCompletionScreen() {
     ctx.fillText(
         "Completion Time: " +
         gameTime.toFixed(2) + " seconds",
-        GAME_WIDTH / 2,
-        260
+        WIDTH / 2,
+        255
     );
 
     ctx.fillStyle = "#f1c40f";
@@ -1304,33 +1345,57 @@ function drawCompletionScreen() {
 
     ctx.fillText(
         "Best Time: " +
-        bestCompletionTime.toFixed(2) + " seconds",
-        GAME_WIDTH / 2,
+        bestTimes[currentLevel].toFixed(2) + " seconds",
+        WIDTH / 2,
         300
     );
 
     ctx.fillStyle = "#00ffae";
     ctx.font = "bold 19px Arial";
 
-    ctx.fillText(
-        "LEVEL 2 UNLOCKED!",
-        GAME_WIDTH / 2,
-        350
-    );
+    if (currentLevel === 1) {
+
+        ctx.fillText(
+            "LEVEL 2 UNLOCKED!",
+            WIDTH / 2,
+            350
+        );
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "16px Arial";
+
+        ctx.fillText(
+            "Select Level 2 below the game to continue.",
+            WIDTH / 2,
+            390
+        );
+
+    } else {
+
+        ctx.fillText(
+            "ALL LEVELS COMPLETED!",
+            WIDTH / 2,
+            350
+        );
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "16px Arial";
+
+        ctx.fillText(
+            "Congratulations, Dynamo Engineer!",
+            WIDTH / 2,
+            390
+        );
+
+    }
 
     ctx.fillStyle = "#ffffff";
-    ctx.font = "16px Arial";
+    ctx.font = "15px Arial";
 
     ctx.fillText(
-        "Select Level 2 below the game to continue.",
-        GAME_WIDTH / 2,
-        390
-    );
-
-    ctx.fillText(
-        "Press R to restart Level 1.",
-        GAME_WIDTH / 2,
-        425
+        "Press R to restart this level.",
+        WIDTH / 2,
+        430
     );
 
 }
@@ -1346,16 +1411,12 @@ function updateGame(dt) {
     gameTime += dt;
 
     updatePlayer(dt);
-
     updateStrobe(dt);
-
     updateGears(dt);
-
     updateSafeGapStatus();
+    updateBridge(dt);
 
-    updateSafeBridge(dt);
-
-    checkLevelCompletion();
+    checkExit();
 
 }
 
@@ -1366,39 +1427,28 @@ function updateGame(dt) {
 function drawGame() {
 
     drawBackground();
-
     drawPipes();
-
     drawWater();
-
     drawPlatforms();
-
-    drawSafeBridge();
-
+    drawBridge();
     drawGears();
-
-    drawSafeGapIndicators();
-
+    drawSafeGaps();
     drawExit();
-
     drawPlayer();
-
     drawStrobeEffect();
-
     drawHUD();
-
     drawCompletionScreen();
 
 }
 
 // ==========================================
-// LEVEL BUTTON EVENTS
+// BUTTON EVENTS
 // ==========================================
 
 document.getElementById("level1Button")
     .addEventListener("click", function() {
 
-        initializeGame();
+        loadLevel(1);
 
     });
 
@@ -1413,15 +1463,12 @@ document.getElementById("level2Button")
 
         }
 
-        alert(
-            "Level 2 is unlocked! " +
-            "Level 2 gameplay will be added in Phase 14."
-        );
+        loadLevel(2);
 
     });
 
 // ==========================================
-// KEYBOARD INPUT
+// KEYBOARD EVENTS
 // ==========================================
 
 document.addEventListener("keydown", function(event) {
@@ -1434,7 +1481,9 @@ document.addEventListener("keydown", function(event) {
         event.key === " " ||
         event.key.startsWith("Arrow")
     ) {
+
         event.preventDefault();
+
     }
 
     if (key === "f" && !event.repeat) {
@@ -1481,6 +1530,6 @@ function gameLoop(timestamp) {
 
 updateLevelSelection();
 
-initializeGame();
+loadLevel(1);
 
 requestAnimationFrame(gameLoop);
