@@ -1,7 +1,7 @@
 
 // ==========================================
 // G1069: DYNAMO STROBOSCOPE
-// PHASE 07 - SPINNING GEAR MECHANICS
+// PHASE 08 - STROBOSCOPE FLASH SYSTEM
 // ==========================================
 
 const canvas = document.getElementById("gameCanvas");
@@ -64,11 +64,10 @@ const platforms = [
 ];
 
 // ==========================================
-// SPINNING GEARS
+// GEARS
 // ==========================================
 
 const gears = [
-
     {
         x: 290,
         y: 290,
@@ -78,7 +77,6 @@ const gears = [
         angle: 0,
         direction: 1
     },
-
     {
         x: 470,
         y: 235,
@@ -88,7 +86,6 @@ const gears = [
         angle: 0,
         direction: -1
     },
-
     {
         x: 680,
         y: 290,
@@ -98,8 +95,41 @@ const gears = [
         angle: 0,
         direction: 1
     }
-
 ];
+
+// ==========================================
+// STROBOSCOPE SETTINGS
+// ==========================================
+
+const strobe = {
+
+    active: false,
+
+    duration: 0.35,
+
+    timer: 0,
+
+    cooldown: 1.0,
+
+    cooldownTimer: 0,
+
+    radius: 150,
+
+    energy: 100,
+
+    maxEnergy: 100,
+
+    energyCost: 25,
+
+    energyRecharge: 18,
+
+    flashX: 0,
+
+    flashY: 0,
+
+    flashAge: 0
+
+};
 
 // ==========================================
 // KEYBOARD INPUT
@@ -107,13 +137,22 @@ const gears = [
 
 document.addEventListener("keydown", function(event) {
 
-    keys[event.key.toLowerCase()] = true;
+    const key = event.key.toLowerCase();
+
+    keys[key] = true;
 
     if (
         event.key === " " ||
         event.key.startsWith("Arrow")
     ) {
         event.preventDefault();
+    }
+
+    // Trigger flash only once per key press
+    if (key === "f" && !event.repeat) {
+
+        activateStrobe();
+
     }
 
 });
@@ -125,28 +164,251 @@ document.addEventListener("keyup", function(event) {
 });
 
 // ==========================================
-// INITIALIZE GAME
+// ACTIVATE STROBOSCOPE
 // ==========================================
 
-function initializeGame() {
+function activateStrobe() {
 
-    console.log("Phase 07 - Spinning Gear Mechanics Initialized");
+    if (strobe.cooldownTimer > 0) {
+        return;
+    }
 
-    gameRunning = true;
-    currentLevel = 1;
-    gameTime = 0;
+    if (strobe.energy < strobe.energyCost) {
+        return;
+    }
 
-    player.x = 100;
-    player.y = 385;
-    player.velocityX = 0;
-    player.velocityY = 0;
-    player.onGround = false;
+    strobe.active = true;
 
-    gears.forEach(function(gear) {
-        gear.angle = 0;
-    });
+    strobe.timer = strobe.duration;
 
-    updateLevelDisplay();
+    strobe.cooldownTimer = strobe.cooldown;
+
+    strobe.energy -= strobe.energyCost;
+
+    strobe.flashX = player.x + player.width / 2;
+
+    strobe.flashY = player.y + player.height / 2;
+
+    strobe.flashAge = 0;
+
+    console.log("Stroboscope Flash Activated!");
+
+}
+
+// ==========================================
+// UPDATE STROBOSCOPE
+// ==========================================
+
+function updateStrobe(deltaTime) {
+
+    if (strobe.active) {
+
+        strobe.timer -= deltaTime;
+
+        strobe.flashAge += deltaTime;
+
+        if (strobe.timer <= 0) {
+
+            strobe.active = false;
+
+            strobe.timer = 0;
+
+        }
+
+    }
+
+    if (strobe.cooldownTimer > 0) {
+
+        strobe.cooldownTimer -= deltaTime;
+
+        if (strobe.cooldownTimer < 0) {
+            strobe.cooldownTimer = 0;
+        }
+
+    }
+
+    // Recharge energy when flash is inactive
+    if (!strobe.active) {
+
+        strobe.energy +=
+            strobe.energyRecharge * deltaTime;
+
+        strobe.energy = Math.min(
+            strobe.energy,
+            strobe.maxEnergy
+        );
+
+    }
+
+}
+
+// ==========================================
+// DRAW FLASH EFFECT
+// ==========================================
+
+function drawStrobeEffect() {
+
+    if (!strobe.active) return;
+
+    const progress =
+        1 - strobe.timer / strobe.duration;
+
+    const radius =
+        25 + progress * strobe.radius;
+
+    const opacity =
+        Math.max(0, 1 - progress);
+
+    // Outer flash glow
+    const gradient = ctx.createRadialGradient(
+        strobe.flashX,
+        strobe.flashY,
+        5,
+        strobe.flashX,
+        strobe.flashY,
+        radius
+    );
+
+    gradient.addColorStop(
+        0,
+        `rgba(255,255,255,${opacity})`
+    );
+
+    gradient.addColorStop(
+        0.4,
+        `rgba(0,229,255,${opacity * 0.65})`
+    );
+
+    gradient.addColorStop(
+        1,
+        "rgba(0,229,255,0)"
+    );
+
+    ctx.fillStyle = gradient;
+
+    ctx.beginPath();
+
+    ctx.arc(
+        strobe.flashX,
+        strobe.flashY,
+        radius,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    // Flash ring
+    ctx.strokeStyle =
+        `rgba(120,250,255,${opacity})`;
+
+    ctx.lineWidth = 5;
+
+    ctx.beginPath();
+
+    ctx.arc(
+        strobe.flashX,
+        strobe.flashY,
+        radius,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.stroke();
+
+    // Central light
+    ctx.fillStyle = `rgba(255,255,255,${opacity})`;
+
+    ctx.beginPath();
+
+    ctx.arc(
+        strobe.flashX,
+        strobe.flashY,
+        12,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+}
+
+// ==========================================
+// DRAW STROBE STATUS
+// ==========================================
+
+function drawStrobeStatus() {
+
+    const barX = 20;
+    const barY = 105;
+    const barWidth = 180;
+    const barHeight = 14;
+
+    ctx.fillStyle = "#122633";
+
+    ctx.fillRect(
+        barX,
+        barY,
+        barWidth,
+        barHeight
+    );
+
+    ctx.fillStyle = "#00e5ff";
+
+    ctx.fillRect(
+        barX,
+        barY,
+        barWidth * (strobe.energy / strobe.maxEnergy),
+        barHeight
+    );
+
+    ctx.strokeStyle = "#d4faff";
+
+    ctx.strokeRect(
+        barX,
+        barY,
+        barWidth,
+        barHeight
+    );
+
+    ctx.fillStyle = "#ffffff";
+
+    ctx.font = "13px Arial";
+
+    ctx.textAlign = "left";
+
+    ctx.fillText(
+        "STROBE ENERGY: " + Math.floor(strobe.energy) + "%",
+        barX,
+        barY - 7
+    );
+
+    let statusText = "READY";
+
+    if (strobe.active) {
+
+        statusText = "FLASH ACTIVE";
+
+    } else if (strobe.cooldownTimer > 0) {
+
+        statusText = "RECHARGING";
+
+    } else if (strobe.energy < strobe.energyCost) {
+
+        statusText = "LOW ENERGY";
+
+    }
+
+    ctx.fillStyle = strobe.active
+        ? "#00ffff"
+        : "#ffffff";
+
+    ctx.fillText(
+        statusText,
+        barX,
+        barY + 35
+    );
+
 }
 
 // ==========================================
@@ -163,21 +425,27 @@ function drawBackground() {
     gradient.addColorStop(1, "#081722");
 
     ctx.fillStyle = gradient;
+
     ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
     for (let x = 0; x < GAME_WIDTH; x += 120) {
 
         ctx.fillStyle = COLORS.wall;
+
         ctx.fillRect(x, 70, 100, 340);
 
         ctx.strokeStyle = COLORS.wallLight;
+
         ctx.strokeRect(x, 70, 100, 340);
+
     }
 
     ctx.fillStyle = "#243f50";
+
     ctx.fillRect(0, 0, GAME_WIDTH, 45);
 
     drawLights();
+
 }
 
 // ==========================================
@@ -191,12 +459,17 @@ function drawLights() {
         ctx.fillStyle = "rgba(0,229,255,0.12)";
 
         ctx.beginPath();
+
         ctx.arc(x, 45, 35, 0, Math.PI * 2);
+
         ctx.fill();
 
         ctx.fillStyle = COLORS.light;
+
         ctx.fillRect(x - 15, 35, 30, 8);
+
     }
+
 }
 
 // ==========================================
@@ -206,17 +479,23 @@ function drawLights() {
 function drawPipes() {
 
     ctx.fillStyle = "#526b78";
+
     ctx.fillRect(40, 115, 820, 22);
 
     ctx.strokeStyle = "#9aabb5";
+
     ctx.lineWidth = 3;
+
     ctx.strokeRect(40, 115, 820, 22);
 
     ctx.fillStyle = "#405c6b";
+
     ctx.fillRect(770, 115, 35, 160);
 
     ctx.strokeStyle = "#8da5b1";
+
     ctx.strokeRect(770, 115, 35, 160);
+
 }
 
 // ==========================================
@@ -226,9 +505,11 @@ function drawPipes() {
 function drawWater() {
 
     ctx.fillStyle = "#07536a";
+
     ctx.fillRect(0, 455, GAME_WIDTH, 45);
 
     ctx.strokeStyle = "#19c7df";
+
     ctx.lineWidth = 2;
 
     for (let x = 0; x < GAME_WIDTH; x += 45) {
@@ -237,6 +518,7 @@ function drawWater() {
             465 + Math.sin(gameTime * 3 + x * 0.03) * 5;
 
         ctx.beginPath();
+
         ctx.moveTo(x, waveY);
 
         ctx.quadraticCurveTo(
@@ -247,7 +529,9 @@ function drawWater() {
         );
 
         ctx.stroke();
+
     }
+
 }
 
 // ==========================================
@@ -280,6 +564,7 @@ function drawPlatforms() {
         );
 
         ctx.strokeStyle = "#263e4c";
+
         ctx.lineWidth = 2;
 
         ctx.strokeRect(
@@ -294,6 +579,7 @@ function drawPlatforms() {
             ctx.fillStyle = "#d6e1e7";
 
             ctx.beginPath();
+
             ctx.arc(
                 platform.x + 12,
                 platform.y + 9,
@@ -301,9 +587,11 @@ function drawPlatforms() {
                 0,
                 Math.PI * 2
             );
+
             ctx.fill();
 
             ctx.beginPath();
+
             ctx.arc(
                 platform.x + platform.width - 12,
                 platform.y + 9,
@@ -311,14 +599,17 @@ function drawPlatforms() {
                 0,
                 Math.PI * 2
             );
+
             ctx.fill();
+
         }
 
     });
+
 }
 
 // ==========================================
-// DRAW ONE SPINNING GEAR
+// DRAW ONE GEAR
 // ==========================================
 
 function drawGear(gear) {
@@ -327,20 +618,19 @@ function drawGear(gear) {
 
     ctx.translate(gear.x, gear.y);
 
-    // Rotate the gear
     ctx.rotate(gear.angle);
 
     const outerRadius = gear.radius;
     const innerRadius = gear.radius * 0.76;
 
-    // Gear outer body
     ctx.fillStyle = COLORS.gear;
+
     ctx.strokeStyle = "#c6d5df";
+
     ctx.lineWidth = 3;
 
     ctx.beginPath();
 
-    // Create gear teeth
     for (let i = 0; i < gear.teeth * 4; i++) {
 
         const angle =
@@ -352,6 +642,7 @@ function drawGear(gear) {
                 : innerRadius;
 
         const x = Math.cos(angle) * radius;
+
         const y = Math.sin(angle) * radius;
 
         if (i === 0) {
@@ -363,35 +654,45 @@ function drawGear(gear) {
     }
 
     ctx.closePath();
+
     ctx.fill();
+
     ctx.stroke();
 
-    // Inner ring
     ctx.fillStyle = COLORS.gearDark;
 
     ctx.beginPath();
+
     ctx.arc(0, 0, gear.radius * 0.48, 0, Math.PI * 2);
+
     ctx.fill();
 
     ctx.strokeStyle = "#b8cbd5";
+
     ctx.lineWidth = 3;
 
     ctx.beginPath();
+
     ctx.arc(0, 0, gear.radius * 0.48, 0, Math.PI * 2);
+
     ctx.stroke();
 
-    // Center hub
     ctx.fillStyle = "#172b3a";
 
     ctx.beginPath();
+
     ctx.arc(0, 0, gear.radius * 0.20, 0, Math.PI * 2);
+
     ctx.fill();
 
     ctx.strokeStyle = COLORS.light;
+
     ctx.lineWidth = 3;
 
     ctx.beginPath();
+
     ctx.arc(0, 0, gear.radius * 0.20, 0, Math.PI * 2);
+
     ctx.stroke();
 
     // Center bolts
@@ -401,8 +702,11 @@ function drawGear(gear) {
 
         const angle = i * Math.PI / 2;
 
-        const boltX = Math.cos(angle) * gear.radius * 0.34;
-        const boltY = Math.sin(angle) * gear.radius * 0.34;
+        const boltX =
+            Math.cos(angle) * gear.radius * 0.34;
+
+        const boltY =
+            Math.sin(angle) * gear.radius * 0.34;
 
         ctx.beginPath();
 
@@ -415,13 +719,15 @@ function drawGear(gear) {
         );
 
         ctx.fill();
+
     }
 
     ctx.restore();
 
-    // Gear label
     ctx.fillStyle = "#d8faff";
+
     ctx.font = "12px Arial";
+
     ctx.textAlign = "center";
 
     ctx.fillText(
@@ -429,6 +735,7 @@ function drawGear(gear) {
         gear.x,
         gear.y + gear.radius + 18
     );
+
 }
 
 // ==========================================
@@ -438,13 +745,15 @@ function drawGear(gear) {
 function drawGears() {
 
     gears.forEach(function(gear) {
+
         drawGear(gear);
+
     });
 
 }
 
 // ==========================================
-// UPDATE GEAR ROTATION
+// UPDATE GEARS
 // ==========================================
 
 function updateGears(deltaTime) {
@@ -454,7 +763,6 @@ function updateGears(deltaTime) {
         gear.angle +=
             gear.speed * gear.direction * deltaTime;
 
-        // Keep angle within a manageable range
         if (gear.angle > Math.PI * 2) {
             gear.angle -= Math.PI * 2;
         }
@@ -511,7 +819,9 @@ function drawPlayerHead() {
     ctx.fillStyle = "#172b3a";
 
     ctx.fillRect(player.x + 10, player.y + 12, 3, 3);
+
     ctx.fillRect(player.x + 18, player.y + 12, 3, 3);
+
 }
 
 // ==========================================
@@ -546,6 +856,7 @@ function drawPlayerBody() {
         20,
         3
     );
+
 }
 
 // ==========================================
@@ -555,18 +866,27 @@ function drawPlayerBody() {
 function drawPlayerArms() {
 
     ctx.strokeStyle = COLORS.skin;
+
     ctx.lineWidth = 5;
+
     ctx.lineCap = "round";
 
     ctx.beginPath();
+
     ctx.moveTo(player.x + 6, player.y + 27);
+
     ctx.lineTo(player.x, player.y + 39);
+
     ctx.stroke();
 
     ctx.beginPath();
+
     ctx.moveTo(player.x + 24, player.y + 27);
+
     ctx.lineTo(player.x + 30, player.y + 39);
+
     ctx.stroke();
+
 }
 
 // ==========================================
@@ -576,18 +896,27 @@ function drawPlayerArms() {
 function drawPlayerLegs() {
 
     ctx.strokeStyle = "#273b50";
+
     ctx.lineWidth = 6;
+
     ctx.lineCap = "round";
 
     ctx.beginPath();
+
     ctx.moveTo(player.x + 10, player.y + 44);
+
     ctx.lineTo(player.x + 8, player.y + 50);
+
     ctx.stroke();
 
     ctx.beginPath();
+
     ctx.moveTo(player.x + 20, player.y + 44);
+
     ctx.lineTo(player.x + 23, player.y + 50);
+
     ctx.stroke();
+
 }
 
 // ==========================================
@@ -597,8 +926,11 @@ function drawPlayerLegs() {
 function drawPlayer() {
 
     drawPlayerLegs();
+
     drawPlayerBody();
+
     drawPlayerArms();
+
     drawPlayerHead();
 
 }
@@ -709,6 +1041,7 @@ function drawTitle() {
         GAME_WIDTH / 2,
         85
     );
+
 }
 
 // ==========================================
@@ -721,7 +1054,7 @@ function updateLevelDisplay() {
         "Level " + currentLevel;
 
     document.getElementById("status").innerText =
-        "Spinning Gears Active";
+        "Stroboscope System Active";
 
 }
 
@@ -738,6 +1071,8 @@ function updateGame(deltaTime) {
     updatePlayer(deltaTime);
 
     updateGears(deltaTime);
+
+    updateStrobe(deltaTime);
 
 }
 
@@ -759,7 +1094,11 @@ function drawGame() {
 
     drawPlayer();
 
+    drawStrobeEffect();
+
     drawTitle();
+
+    drawStrobeStatus();
 
 }
 
