@@ -4,65 +4,56 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dynamo Stroboscope</title>
+    <title>G1069 - Dynamo Stroboscope</title>
     <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
-    <div class="game-container">
+    <header>
+        <h1>⚙ Dynamo Stroboscope</h1>
+        <p>Freeze the rotating turbines and escape the hydroelectric pit!</p>
+    </header>
 
-        <header>
-            <h1>⚡ Dynamo Stroboscope</h1>
-            <p>Hydroelectric Turbine Puzzle Adventure</p>
-        </header>
-
-        <div class="level-info">
-            <span id="level">Level 1</span>
-            <span id="status">Playing</span>
-        </div>
-
-        <canvas id="gameCanvas" width="900" height="500">
-            Your browser does not support HTML5 Canvas.
-        </canvas>
-
-        <div class="controls">
-            <h3>Game Controls</h3>
-            <p>Move: A / D or Arrow Keys</p>
-            <p>Jump: W / Space / Arrow Up</p>
-            <p>Stroboscope Flash: F</p>
-            <p>Restart Level: R</p>
-        </div>
-
-        <section class="level-selection">
-
-            <h2>Select Level</h2>
-
-            <div class="level-buttons">
-
-                <button id="level1Button">
-                    Level 1 - Turbine Crossing
-                </button>
-
-                <button id="level2Button" disabled>
-                    🔒 Level 2 - Locked
-                </button>
-
-            </div>
-
-            <p id="unlockMessage">
-                Complete Level 1 to unlock Level 2.
-            </p>
-
+    <main>
+        <section class="game-info">
+            <h2 id="levelDisplay">Level 1 - Turbine Pit</h2>
+            <p id="status">Frozen nodes: 0 / 2</p>
+            <p id="unlockMessage">Complete Level 1 to unlock Level 2.</p>
         </section>
 
-        <footer>
-            <p>G1069 - Dynamo Stroboscope | Phase 15</p>
-        </footer>
+        <section class="game-container">
+            <canvas id="gameCanvas" width="900" height="500"></canvas>
+        </section>
 
-    </div>
+        <section class="controls">
+            <h3>Game Controls</h3>
+            <p><strong>A / D</strong> or <strong>← / →</strong> : Move</p>
+            <p><strong>W / Space / ↑</strong> : Jump</p>
+            <p><strong>F</strong> : Stroboscope flash</p>
+            <p><strong>R</strong> : Restart level</p>
+        </section>
+
+        <section class="level-selection">
+            <h3>Select Level</h3>
+            <button id="level1Button">Level 1</button>
+            <button id="level2Button" disabled>Level 2 🔒</button>
+        </section>
+
+        <section class="instructions">
+            <h3>Objective</h3>
+            <p>
+                Move close to the rotating gear nodes. Watch their green
+                synchronization indicators and press F when a node is aligned.
+                Freeze the required number of nodes to activate the bridge.
+                Cross the bridge and reach the exit.
+            </p>
+        </section>
+    </main>
+
+    <footer>
+        <p>G1069: Dynamo Stroboscope | Phase 17</p>
+    </footer>
 
     <script src="game.js"></script>
-
 </body>
 </html>

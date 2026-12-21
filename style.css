@@ -6,164 +6,137 @@
 }
 
 body {
+    background: #101820;
+    color: #f2f5f7;
     font-family: Arial, sans-serif;
-    background: linear-gradient(135deg, #071824, #142b3b, #09131d);
-    color: white;
-    min-height: 100vh;
-    padding: 20px;
-}
-
-.game-container {
-    max-width: 1000px;
-    margin: auto;
     text-align: center;
+    min-height: 100vh;
 }
 
 header {
-    margin-bottom: 20px;
+    padding: 22px 12px;
+    background: #182a38;
+    border-bottom: 3px solid #27c5db;
 }
 
 header h1 {
-    color: #00e5ff;
-    font-size: 34px;
-    margin-bottom: 8px;
-    text-shadow: 0 0 12px #00aaff;
+    color: #48d9ed;
+    margin-bottom: 10px;
 }
 
 header p {
-    color: #b9d9e5;
-    font-size: 15px;
+    color: #c5d2dc;
 }
 
-.level-info {
-    display: flex;
-    justify-content: space-between;
-    background: #102b3b;
-    padding: 12px 20px;
-    border: 1px solid #00bcd4;
+main {
+    width: min(960px, 96%);
+    margin: 20px auto;
+}
+
+.game-info {
+    padding: 12px;
+    background: #1c2e3b;
+    border: 1px solid #36566a;
     border-radius: 8px;
-    margin-bottom: 12px;
-    font-weight: bold;
+    margin-bottom: 14px;
 }
 
-#level {
-    color: #00e5ff;
+.game-info h2 {
+    color: #48d9ed;
+    margin-bottom: 8px;
 }
 
-#status {
-    color: #00ffae;
+.game-info p {
+    margin: 5px;
+    color: #d7e4eb;
+}
+
+#unlockMessage {
+    color: #f4c76b;
+}
+
+.game-container {
+    width: 100%;
+    overflow: hidden;
+    border: 3px solid #48d9ed;
+    border-radius: 8px;
+    background: #101d2b;
+    box-shadow: 0 0 18px rgba(40, 200, 230, 0.2);
 }
 
 canvas {
     display: block;
     width: 100%;
-    max-width: 900px;
     height: auto;
-    margin: auto;
-    background: #071824;
-    border: 3px solid #00bcd4;
-    border-radius: 8px;
-    box-shadow: 0 0 20px rgba(0, 229, 255, 0.25);
+    background: #101d2b;
 }
 
-.controls {
-    background: #102b3b;
-    border: 1px solid #315b70;
+.controls,
+.level-selection,
+.instructions {
+    background: #1c2e3b;
+    border: 1px solid #36566a;
     border-radius: 8px;
     padding: 16px;
-    margin-top: 18px;
+    margin-top: 15px;
 }
 
-.controls h3 {
-    color: #00e5ff;
+.controls h3,
+.level-selection h3,
+.instructions h3 {
+    color: #48d9ed;
     margin-bottom: 10px;
 }
 
-.controls p {
-    display: inline-block;
-    margin: 6px 12px;
-    color: #d4e5ed;
-    font-size: 14px;
-}
-
-.level-selection {
-    background: #102b3b;
-    border: 1px solid #315b70;
-    border-radius: 8px;
-    padding: 20px;
-    margin-top: 18px;
-}
-
-.level-selection h2 {
-    color: #00e5ff;
-    margin-bottom: 15px;
-}
-
-.level-buttons {
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 12px;
+.controls p,
+.instructions p {
+    margin: 7px 0;
+    color: #d7e4eb;
+    line-height: 1.5;
 }
 
 button {
-    background: #007f9e;
-    color: white;
+    padding: 10px 22px;
+    margin: 6px;
     border: none;
-    border-radius: 6px;
-    padding: 12px 20px;
-    font-size: 14px;
+    border-radius: 5px;
+    background: #159db5;
+    color: white;
+    font-size: 15px;
     font-weight: bold;
     cursor: pointer;
     transition: 0.2s;
 }
 
 button:hover:not(:disabled) {
-    background: #00a9c9;
-    transform: translateY(-2px);
-    box-shadow: 0 0 12px rgba(0, 229, 255, 0.4);
+    background: #24c9e0;
+    color: #10202a;
 }
 
 button:disabled {
-    background: #46545c;
-    color: #b5bec3;
+    background: #53616a;
+    color: #c0c7cc;
     cursor: not-allowed;
-    opacity: 0.7;
-}
-
-#unlockMessage {
-    margin-top: 15px;
-    color: #f1c40f;
-    font-size: 14px;
 }
 
 footer {
-    color: #8ba9b8;
+    padding: 18px;
     margin-top: 20px;
-    font-size: 13px;
+    color: #8da5b5;
+    background: #182a38;
 }
 
 @media (max-width: 600px) {
-
-    body {
-        padding: 10px;
-    }
-
     header h1 {
-        font-size: 25px;
+        font-size: 23px;
     }
 
-    .controls p {
-        display: block;
-        margin: 8px;
+    .controls p,
+    .instructions p {
+        font-size: 13px;
     }
 
     button {
-        width: 100%;
+        padding: 9px 16px;
     }
-
-    .level-buttons {
-        flex-direction: column;
-    }
-
 }
