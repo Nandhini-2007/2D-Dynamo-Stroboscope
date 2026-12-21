@@ -6,37 +6,43 @@
 }
 
 body {
-    background: #071521;
-    color: white;
     font-family: Arial, sans-serif;
-    text-align: center;
+    background: linear-gradient(135deg, #071824, #142b3b, #09131d);
+    color: white;
+    min-height: 100vh;
     padding: 20px;
 }
 
 .game-container {
     max-width: 1000px;
     margin: auto;
+    text-align: center;
 }
 
-h1 {
-    color: #00e5ff;
-    margin-bottom: 10px;
-    font-size: 32px;
-}
-
-.game-container > p {
-    color: #a9c4d2;
+header {
     margin-bottom: 20px;
+}
+
+header h1 {
+    color: #00e5ff;
+    font-size: 34px;
+    margin-bottom: 8px;
+    text-shadow: 0 0 12px #00aaff;
+}
+
+header p {
+    color: #b9d9e5;
+    font-size: 15px;
 }
 
 .level-info {
     display: flex;
     justify-content: space-between;
-    background: #142b3a;
+    background: #102b3b;
     padding: 12px 20px;
-    margin-bottom: 12px;
+    border: 1px solid #00bcd4;
     border-radius: 8px;
-    border: 1px solid #28546b;
+    margin-bottom: 12px;
     font-weight: bold;
 }
 
@@ -54,86 +60,110 @@ canvas {
     max-width: 900px;
     height: auto;
     margin: auto;
-    background: #081722;
+    background: #071824;
     border: 3px solid #00bcd4;
     border-radius: 8px;
+    box-shadow: 0 0 20px rgba(0, 229, 255, 0.25);
 }
 
 .controls {
-    margin: 18px auto;
-    padding: 15px;
-    background: #102636;
+    background: #102b3b;
+    border: 1px solid #315b70;
     border-radius: 8px;
-    color: #d4e8f1;
-    line-height: 1.8;
+    padding: 16px;
+    margin-top: 18px;
+}
+
+.controls h3 {
+    color: #00e5ff;
+    margin-bottom: 10px;
+}
+
+.controls p {
+    display: inline-block;
+    margin: 6px 12px;
+    color: #d4e5ed;
+    font-size: 14px;
 }
 
 .level-selection {
-    margin: 25px auto;
+    background: #102b3b;
+    border: 1px solid #315b70;
+    border-radius: 8px;
     padding: 20px;
-    max-width: 650px;
-    background: #142b3a;
-    border: 1px solid #00bcd4;
-    border-radius: 12px;
+    margin-top: 18px;
 }
 
 .level-selection h2 {
     color: #00e5ff;
-    margin-bottom: 18px;
+    margin-bottom: 15px;
 }
 
 .level-buttons {
     display: flex;
     justify-content: center;
     flex-wrap: wrap;
-    gap: 15px;
+    gap: 12px;
 }
 
-.level-buttons button {
-    padding: 13px 20px;
-    border: none;
-    border-radius: 7px;
-    background: #008fa3;
+button {
+    background: #007f9e;
     color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 12px 20px;
+    font-size: 14px;
     font-weight: bold;
     cursor: pointer;
-    transition: 0.3s;
+    transition: 0.2s;
 }
 
-.level-buttons button:hover:not(:disabled) {
-    background: #00c5d9;
-    transform: scale(1.04);
+button:hover:not(:disabled) {
+    background: #00a9c9;
+    transform: translateY(-2px);
+    box-shadow: 0 0 12px rgba(0, 229, 255, 0.4);
 }
 
-.level-buttons button:disabled {
-    background: #45545d;
-    color: #aab4bb;
+button:disabled {
+    background: #46545c;
+    color: #b5bec3;
     cursor: not-allowed;
     opacity: 0.7;
 }
 
 #unlockMessage {
+    margin-top: 15px;
     color: #f1c40f;
-    margin-top: 18px;
     font-size: 14px;
+}
+
+footer {
+    color: #8ba9b8;
+    margin-top: 20px;
+    font-size: 13px;
 }
 
 @media (max-width: 600px) {
 
     body {
-        padding: 8px;
+        padding: 10px;
     }
 
-    h1 {
-        font-size: 24px;
+    header h1 {
+        font-size: 25px;
+    }
+
+    .controls p {
+        display: block;
+        margin: 8px;
+    }
+
+    button {
+        width: 100%;
     }
 
     .level-buttons {
         flex-direction: column;
-    }
-
-    .level-buttons button {
-        width: 100%;
     }
 
 }

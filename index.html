@@ -7,16 +7,19 @@
     <title>Dynamo Stroboscope</title>
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
     <div class="game-container">
 
-        <h1>⚡ Dynamo Stroboscope</h1>
-        <p>Hydroelectric Turbine Puzzle Game</p>
+        <header>
+            <h1>⚡ Dynamo Stroboscope</h1>
+            <p>Hydroelectric Turbine Puzzle Adventure</p>
+        </header>
 
         <div class="level-info">
             <span id="level">Level 1</span>
-            <span id="status">Ready</span>
+            <span id="status">Playing</span>
         </div>
 
         <canvas id="gameCanvas" width="900" height="500">
@@ -24,15 +27,16 @@
         </canvas>
 
         <div class="controls">
+            <h3>Game Controls</h3>
             <p>Move: A / D or Arrow Keys</p>
             <p>Jump: W / Space / Arrow Up</p>
-            <p>Flash: F</p>
-            <p>Restart: R</p>
+            <p>Stroboscope Flash: F</p>
+            <p>Restart Level: R</p>
         </div>
 
         <section class="level-selection">
 
-            <h2>SELECT LEVEL</h2>
+            <h2>Select Level</h2>
 
             <div class="level-buttons">
 
@@ -51,6 +55,10 @@
             </p>
 
         </section>
+
+        <footer>
+            <p>G1069 - Dynamo Stroboscope | Phase 15</p>
+        </footer>
 
     </div>
 
