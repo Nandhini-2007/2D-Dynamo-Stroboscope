@@ -4,56 +4,140 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>G1069 - Dynamo Stroboscope</title>
+
+    <title>Dynamo Stroboscope - Final Turbine Challenge</title>
+
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
     <header>
-        <h1>⚙ Dynamo Stroboscope</h1>
-        <p>Freeze the rotating turbines and escape the hydroelectric pit!</p>
+        <h1>⚙️ Dynamo Stroboscope</h1>
+        <p>Master the Flash. Synchronize the Gears. Defeat the Guardian.</p>
     </header>
 
     <main>
-        <section class="game-info">
-            <h2 id="levelDisplay">Level 1 - Turbine Pit</h2>
-            <p id="status">Frozen nodes: 0 / 2</p>
-            <p id="unlockMessage">Complete Level 1 to unlock Level 2.</p>
-        </section>
 
-        <section class="game-container">
-            <canvas id="gameCanvas" width="900" height="500"></canvas>
-        </section>
+        <section class="game-information">
 
-        <section class="controls">
-            <h3>Game Controls</h3>
-            <p><strong>A / D</strong> or <strong>← / →</strong> : Move</p>
-            <p><strong>W / Space / ↑</strong> : Jump</p>
-            <p><strong>F</strong> : Stroboscope flash</p>
-            <p><strong>R</strong> : Restart level</p>
+            <h2>Game Dashboard</h2>
+
+            <div class="dashboard">
+                <div class="dashboard-item">
+                    <span>Current Level</span>
+                    <strong id="levelDisplay">Level 1</strong>
+                </div>
+
+                <div class="dashboard-item">
+                    <span>Game Status</span>
+                    <strong id="status">Loading...</strong>
+                </div>
+            </div>
+
         </section>
 
         <section class="level-selection">
-            <h3>Select Level</h3>
-            <button id="level1Button">Level 1</button>
-            <button id="level2Button" disabled>Level 2 🔒</button>
+
+            <h2>Select Level</h2>
+
+            <div class="level-buttons">
+
+                <button id="level1Button" type="button">
+                    Level 1 - Hydro Turbine
+                </button>
+
+                <button id="level2Button" type="button" disabled>
+                    Level 2 - Electric Dynamo
+                </button>
+
+                <button id="level3Button" type="button" disabled>
+                    Level 3 - Final Boss
+                </button>
+
+            </div>
+
+            <p id="unlockMessage">
+                Complete Level 1 to unlock Level 2.
+            </p>
+
         </section>
 
-        <section class="instructions">
-            <h3>Objective</h3>
-            <p>
-                Move close to the rotating gear nodes. Watch their green
-                synchronization indicators and press F when a node is aligned.
-                Freeze the required number of nodes to activate the bridge.
-                Cross the bridge and reach the exit.
-            </p>
+        <section class="game-section">
+
+            <h2>Game Arena</h2>
+
+            <div class="canvas-container">
+
+                <canvas
+                    id="gameCanvas"
+                    width="900"
+                    height="500"
+                >
+                    Your browser does not support HTML5 Canvas.
+                </canvas>
+
+            </div>
+
         </section>
+
+        <section class="controls-section">
+
+            <h2>Game Controls</h2>
+
+            <div class="controls-grid">
+
+                <div class="control-card">
+                    <h3>Movement</h3>
+                    <p>A / D or Arrow Keys</p>
+                </div>
+
+                <div class="control-card">
+                    <h3>Jump</h3>
+                    <p>W / Space / Up Arrow</p>
+                </div>
+
+                <div class="control-card">
+                    <h3>Stroboscope Flash</h3>
+                    <p>Press F</p>
+                </div>
+
+                <div class="control-card">
+                    <h3>Restart Level</h3>
+                    <p>Press R</p>
+                </div>
+
+            </div>
+
+        </section>
+
+        <section class="instructions-section">
+
+            <h2>How to Play</h2>
+
+            <ol>
+                <li>Move your engineer through the turbine chamber.</li>
+                <li>Jump across platforms and avoid dangerous hazards.</li>
+                <li>Collect blue energy crystals to recharge your stroboscope.</li>
+                <li>Wait until a gear's indicator turns green.</li>
+                <li>Press F near the gear to synchronize it.</li>
+                <li>Synchronize gears in the correct sequence.</li>
+                <li>Activate the power bridge and reach the exit.</li>
+                <li>Complete Level 2 to unlock the Final Boss level.</li>
+                <li>In Level 3, avoid lasers and shockwaves.</li>
+                <li>Use the stroboscope near the Dynamo Guardian to defeat it.</li>
+            </ol>
+
+        </section>
+
     </main>
 
     <footer>
-        <p>G1069: Dynamo Stroboscope | Phase 17</p>
+        <p>© 2026 Dynamo Stroboscope | HTML5 Canvas Game</p>
+        <p>Final Turbine Challenge - Phase 20</p>
     </footer>
 
     <script src="game.js"></script>
+
 </body>
 </html>
